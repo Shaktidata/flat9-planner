@@ -73,7 +73,7 @@ const rooms=[
  {id:'b1toilet',name:'Bedroom 1 toilet',size:"7′ × 4′",r:[t_x0,bed1_x1,tu_y0,tw_top]},
  {id:'ctoilet',name:'Common toilet',size:"7′ × 4′",r:[t_x0,bed1_x1,top_y0,tl_y1]},
  {id:'passage',name:'Passage',size:'',label:false,r:[bed1_x0,t_x0-I,top_y0,tw_top],extra:[[tm_x1+I,sw0,top_y0,tm_y1],[sw0,sw1,top_y0,tm_y1],[sw1+4.5*F,sw1+7.5*F,liv_y1,mid_y0]]},
- {id:'entry',name:'Entry',size:'to lift',out:true,r:[living_x1-1500,XE,-1400,0]}
+ {id:'entry',name:'Entry',size:'to lift',out:true,tour:false,r:[living_x1-1500,XE,-1400,0]}
 ];
 const fixtures=[
  {type:'counter',r:[t_x0+300,kit_x1,mid_y1-600,mid_y1],h:900},

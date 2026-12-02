@@ -1301,10 +1301,11 @@ function buildTourTimeline(){
 function tourProxyAt(p){if(tour.tl){tour.tl.progress(p);return tour.proxy;}
   const o={};TOUR_SEG.forEach(g=>{const t=Math.max(0,Math.min(1,(p-g.s)/(g.e-g.s)));o[g.k]=tour.ease[g.k](t);});return o;}
 function clipMaterials(){ // walls and built-ins get their own copies of their materials that follow the tour's cut height
-  const cache=new Map();[wallGroup,staticGroup].forEach(g=>g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!cache.has(m)){const c=m.clone();c.clippingPlanes=[tour.plane];c.clipShadows=true;c.side=THREE.DoubleSide;cache.set(m,c);}o.material=cache.get(m);}));}
+  const cache=new Map();[wallGroup,staticGroup].forEach(g=>g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!cache.has(m)){const c=m.clone();c.clippingPlanes=[tour.plane];c.clipShadows=true;c.side=THREE.DoubleSide;cache.set(m,c);if(m===wallMat)tour.wallC=c;}o.material=cache.get(m);}));}
 const _v=new THREE.Vector3(),_l=new THREE.Vector3();
 function applyTour(p){
-  const q=tourProxyAt(p),h=Math.max(0.001,q.wallH);wallGroup.scale.y=h;staticGroup.scale.y=h;
+  const q=tourProxyAt(p),h=Math.max(0.04,q.wallH);wallGroup.scale.y=h;staticGroup.scale.y=h; // low wall footprints stay visible in the plan
+  if(tour.wallC){const k=Math.max(0,Math.min(1,1-q.wallH*1.6));tour.wallC.color.set(new THREE.Color(fin.wall).convertSRGBToLinear()).lerp(new THREE.Color('#262b33').convertSRGBToLinear(),k);}
   const cut=CEIL-(CEIL-CUT)*q.clipDown+(CEIL-CUT)*q.clipUp;tour.plane.constant=cut>=CEIL-0.01?100:cut+0.002;
   camera.fov=45;const top=new THREE.Vector3(0,fitDist()*1.02,0.01),hero=iso(),t=q.camT;
   const base=new THREE.Vector3(top.x+(hero.x-top.x)*t,top.y+(hero.y-top.y)*t,top.z+(hero.z-top.z)*t);

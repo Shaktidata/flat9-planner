@@ -981,7 +981,9 @@ function lineClear(a,b,rad){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1
 function buildTourPath(){
   const area=r=>r.rects.reduce((s,c)=>s+(c[1]-c[0])*(c[3]-c[2]),0)/1e6;
   let stops=ROOMS.filter(r=>r.label!==false&&r.tour!==false&&(area(r)>=6||r.out)).map(r=>({r,p:freeSpot(r)}));
-  const start=stops.find(s=>s.r.id==='living')||stops[0];if(!start)return null;
+  const dr=OPENINGS.find(o=>o.type==='door'&&!o.cab&&(o.entry||/main door|entry/i.test(o.label||'')));
+  const entrance=dr?{r:{id:'entrance',name:'Front door',size:'Your way in',entrance:true},p:[wx((dr.r[0]+dr.r[1])/2),wz((dr.r[2]+dr.r[3])/2)]}:null;
+  const start=entrance||stops.find(s=>s.r.id==='living')||stops[0];if(!start)return null;
   // shortest walk that visits every room once, starting in the living room (rooms are few, so try every order)
   stops=[start].concat(stops.filter(s=>s!==start));
   const rad=bfsFrom(start.p,0.3)&&stops.every(s=>bfsFrom(start.p,0.3).dist(s.p)<Infinity)?0.3:BODY;
@@ -989,7 +991,10 @@ function buildTourPath(){
   let rest=stops.map((_,i)=>i).slice(1).filter(i=>D[0][i]<Infinity),best=null,bl=Infinity;
   const perm=(arr,acc,len)=>{if(len>=bl)return;if(!arr.length){best=acc.slice();bl=len;return;}const last=acc[acc.length-1];
     for(let k=0;k<arr.length;k++){const i=arr[k];if(D[last][i]===Infinity)continue;acc.push(i);perm(arr.slice(0,k).concat(arr.slice(k+1)),acc,len+D[last][i]);acc.pop();}};
-  if(rest.length<=8)perm(rest,[0],0);
+  // after the front door, the first room is the one you walk into (living), then the shortest order through the rest
+  const li=entrance?stops.findIndex(t=>t.r.id==='living'):-1;
+  if(li>0&&D[0][li]<Infinity){rest=rest.filter(i=>i!==li);bl=Infinity;if(rest.length<=8)perm(rest,[0,li],D[0][li]);}
+  else if(rest.length<=8)perm(rest,[0],0);
   if(!best){best=[0];let cur=0,left=rest.slice();while(left.length){left.sort((x,y)=>D[cur][x]-D[cur][y]);cur=left.shift();best.push(cur);}}
   const order=best.map(i=>stops[i]);
   // each leg is straightened on its own so the route always passes through every room's stop point
@@ -1003,7 +1008,7 @@ function buildTourPath(){
   const cum=[0];for(let k=1;k<dense.length;k++)cum.push(cum[k-1]+Math.hypot(dense[k][0]-dense[k-1][0],dense[k][1]-dense[k-1][1]));
   const tot=cum[cum.length-1]||1,stopU=anchor.map(a=>cum[di[a]]/tot);
   stopU[0]=0;stopU[stopU.length-1]=1;
-  return{curve,stopU,rooms:order.map(o=>o.r),len:curve.getLength()};}
+  return{curve,stopU,rooms:order.map(o=>o.r),len:curve.getLength(),ent:!!entrance};}
 const TOUR_TRV=0.6; // share of each room's scroll spent walking there; the rest is a slow look around
 function walkPose(u){const T=tour.path,c=T.curve,pos=c.getPointAt(Math.max(0,Math.min(1,u)));const ahead=Math.min(1,u+0.9/Math.max(1,T.len));
   let look=c.getPointAt(ahead);if(ahead-u<1e-4){const tg=c.getTangentAt(1);look=pos.clone().add(tg);}look.y=TOUR_EYE-0.12;return{pos,look};}
@@ -1013,6 +1018,7 @@ function headingAt(u,back){const T=tour.path,d=1.2/Math.max(1,T.len); // directi
 function freeRay(x,z,ang){let d=0;while(d<8){d+=0.1;if(blocked(x+Math.cos(ang)*d,z+Math.sin(ang)*d,0.05))break;}return d;}
 function tourStops(){const T=tour.path;if(T.st)return T.st; // per room: where to stand for a photo-style view and where to look
   T.st=T.stopU.map((u,j)=>{const p=T.curve.getPointAt(u),r=T.rooms[j],m=r.m,a0=j===0?headingAt(0):headingAt(u,true);
+    if(r.entrance)return{u,a0,a1:a0,cx:p.x,cz:p.z,px:p.x,pz:p.z,lookY:TOUR_EYE-0.12};
     let cx=p.x,cz=p.z,tx=0,tz=0,lookY=1.2;
     if(!r.out){const e=T.curve.getPointAt(Math.max(0,u-1.5/Math.max(1,T.len))),cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]];
       cs.sort((A,B)=>Math.hypot(A[0]-e.x,A[1]-e.z)-Math.hypot(B[0]-e.x,B[1]-e.z));
@@ -1025,7 +1031,7 @@ function tourStops(){const T=tour.path;if(T.st)return T.st; // per room: where t
     return{u,a0,a1:Math.atan2(tz-cz,tx-cx),cx,cz,px:p.x,pz:p.z,lookY};});return T.st;}
 const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t;};
 function tourWalkCam(s){ // s 0..1 across the walk -> {pos,look,fov}
-  const T=tour.path,st=tourStops(),N=st.length,x=Math.max(0,Math.min(1,s))*N,j=Math.min(N-1,Math.floor(x)),f=Math.min(1,x-j),ez=easeFn('sine.inOut'),E=TOUR_EYE-0.12;
+  const T=tour.path,st=tourStops(),ent=T.ent?1:0,M=st.length-ent,x=Math.max(0,Math.min(1,s))*M,jj=Math.min(M-1,Math.floor(x)),j=jj+ent,f=Math.min(1,x-jj),ez=easeFn('sine.inOut'),E=TOUR_EYE-0.12;
   let pos,yaw,ly;
   if(j===0||f>=TOUR_TRV){const S=st[j],g=j===0?ez(f):ez((f-TOUR_TRV)/(1-TOUR_TRV));pos=new THREE.Vector3(S.px+(S.cx-S.px)*g,TOUR_EYE,S.pz+(S.cz-S.pz)*g);
     yaw=angLerp(S.a0,S.a1,g);ly=E+(S.lookY-E)*g;}
@@ -1042,8 +1048,10 @@ function tourCaptions(){const doors=OPENINGS.filter(o=>o.type==='door'&&!o.cab).
     {at:0.08,kick:'The plan',title:rooms+' rooms'+(outs?' and '+outs+' outdoor':''),text:ROOMS.filter(r=>r.label!==false).map(r=>r.name).join(' · ')},
     {at:0.13,kick:'Walls rise',title:'Walls, doors and windows',text:doors+' doors'+(slides?' · '+slides+' sliding':'')+' · '+wins+' windows, built from the plan'},
     {at:0.21,kick:'Furnished',title:items.length+' pieces',text:'Cutaway walls keep every piece in view as it lands'}];
-  if(tour.path){const T=tour.path,N=T.rooms.length;caps.push({at:0.45,kick:'Walk-through',title:'Step inside',text:'A walk through '+N+' rooms, through the open doorways'});
-    T.rooms.forEach((r,k)=>{const s=k?(k+TOUR_TRV*0.7)/N:0;caps.push({at:WALK0+(WALK1-WALK0)*Math.max(0,s)+(k===0?0.004:0),kick:'Room '+(k+1)+' of '+N,title:r.name,text:r.size||''});});}
+  if(tour.path){const T=tour.path,ent=T.ent?1:0,N=T.rooms.length,R=N-ent; // the front door is only the starting point, not a numbered room
+    caps.push({at:0.45,kick:'Walk-through',title:ent?'Through the front door':'Step inside',text:'A walk through '+R+' rooms, through the open doorways'});
+    T.rooms.forEach((r,k)=>{const s=ent?(k?(k-1+TOUR_TRV*0.7)/R:0):(k?(k+TOUR_TRV*0.7)/N:0);
+      caps.push({at:WALK0+(WALK1-WALK0)*Math.max(0,s)+(k===0?0.004:0),kick:r.entrance?'Arrival':'Room '+(k+1-ent)+' of '+R,title:r.name,text:r.size||''});});}
   caps.push({at:0.955,kick:'Ready',title:P.name,text:'Scroll back to rewind · switch to 3D to move furniture'});return caps.sort((x,y)=>x.at-y.at);}
 /* --- timeline --- */
 function buildTourTimeline(){

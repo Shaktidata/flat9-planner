@@ -1239,15 +1239,17 @@ function buildTourPath(){
     for(let k=0;k<arr.length;k++){const i=arr[k];if(D[last][i]===Infinity)continue;acc.push(i);perm(arr.slice(0,k).concat(arr.slice(k+1)),acc,len+D[last][i]);acc.pop();}};
   if(rest.length<=8)perm(rest,[0],0);
   if(!best){best=[0];let cur=0,left=rest.slice();while(left.length){left.sort((x,y)=>D[cur][x]-D[cur][y]);cur=left.shift();best.push(cur);}}
-  const order=best.map(i=>stops[i]);let pts=[order[0].p];
-  for(let k=1;k<best.length;k++){const seg=B[best[k-1]].path(stops[best[k]].p);if(seg)pts=pts.concat(seg.slice(1));}
-  // straighten: keep only the points needed to stay clear of walls, then add points every 0.5 m
-  const simp=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!lineClear(pts[i],pts[j],BODY))j--;simp.push(pts[j]);i=j;}
-  const dense=[];for(let k=0;k<simp.length-1;k++){const a=simp[k],b=simp[k+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5));for(let m=0;m<n;m++)dense.push([a[0]+(b[0]-a[0])*m/n,a[1]+(b[1]-a[1])*m/n]);}
-  dense.push(simp[simp.length-1]);if(dense.length<2)dense.push([dense[0][0]+0.01,dense[0][1]]);
+  const order=best.map(i=>stops[i]);
+  // each leg is straightened on its own so the route always passes through every room's stop point
+  const simpLeg=pts=>{const out=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!lineClear(pts[i],pts[j],BODY))j--;out.push(pts[j]);i=j;}return out;};
+  let simp=[order[0].p];const anchor=[0];
+  for(let k=1;k<best.length;k++){const seg=B[best[k-1]].path(stops[best[k]].p);const leg=seg&&seg.length>1?simpLeg(seg):[simp[simp.length-1],stops[best[k]].p];simp=simp.concat(leg.slice(1));anchor.push(simp.length-1);}
+  // add points every 0.5 m, remembering where each stop lands
+  const dense=[],di=[];for(let k=0;k<simp.length-1;k++){const a=simp[k],b=simp[k+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5));di[k]=dense.length;for(let m=0;m<n;m++)dense.push([a[0]+(b[0]-a[0])*m/n,a[1]+(b[1]-a[1])*m/n]);}
+  di[simp.length-1]=dense.length;dense.push(simp[simp.length-1]);if(dense.length<2)dense.push([dense[0][0]+0.01,dense[0][1]]);
   const curve=new THREE.CatmullRomCurve3(dense.map(p=>new THREE.Vector3(p[0],TOUR_EYE,p[1])),false,'centripetal',0.5);
-  const S=400,samp=[...Array(S+1)].map((_,k)=>curve.getPointAt(k/S));let from=0;
-  const stopU=order.map(st=>{let best=from,bd=1e9;for(let k=from;k<=S;k++){const d=Math.hypot(samp[k].x-st.p[0],samp[k].z-st.p[1]);if(d<bd){bd=d;best=k;}}from=best;return best/S;});
+  const cum=[0];for(let k=1;k<dense.length;k++)cum.push(cum[k-1]+Math.hypot(dense[k][0]-dense[k-1][0],dense[k][1]-dense[k-1][1]));
+  const tot=cum[cum.length-1]||1,stopU=anchor.map(a=>cum[di[a]]/tot);
   stopU[0]=0;stopU[stopU.length-1]=1;
   return{curve,stopU,rooms:order.map(o=>o.r),len:curve.getLength()};}
 function walkAt(s){ // s 0..1 across the walk; each room gets an equal share of scroll and the camera eases into it

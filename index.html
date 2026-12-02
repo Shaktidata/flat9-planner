@@ -1258,20 +1258,28 @@ function walkPose(u){const T=tour.path,c=T.curve,pos=c.getPointAt(Math.max(0,Mat
 function headingAt(u,back){const T=tour.path,d=1/Math.max(1,T.len);let a=Math.max(0,Math.min(1,back?u-d:u)),b=Math.min(1,a+d);if(b-a<1e-6)a=Math.max(0,b-d);
   const p=T.curve.getPointAt(a),q=T.curve.getPointAt(b);return Math.atan2(q.z-p.z,q.x-p.x);}
 function freeRay(x,z,ang){let d=0;while(d<8){d+=0.1;if(blocked(x+Math.cos(ang)*d,z+Math.sin(ang)*d,0.05))break;}return d;}
-function tourStops(){const T=tour.path;if(T.st)return T.st; // per room: arrival heading, the view to turn to, and how far to step back for it
-  T.st=T.stopU.map((u,j)=>{const p=T.curve.getPointAt(u),r=T.rooms[j],m=r.m,a0=j===0?headingAt(0):headingAt(u,true);let tx=0,tz=0;
-    if(!r.out){let bd=-1;[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]].forEach(c=>{const d=Math.hypot(c[0]-p.x,c[1]-p.z);if(d>bd){bd=d;tx=c[0]+(p.x-c[0])*0.3;tz=c[1]+(p.z-c[1])*0.3;}});}
-    const a1=Math.atan2(tz-p.z,tx-p.x),back=r.out?0:Math.max(0,Math.min(0.9,freeRay(p.x,p.z,a1+Math.PI)-0.35));
-    return{u,a0,a1,back,lookY:r.out?1.2:1.05};});return T.st;}
+function tourStops(){const T=tour.path;if(T.st)return T.st; // per room: where to stand for a photo-style view and where to look
+  T.st=T.stopU.map((u,j)=>{const p=T.curve.getPointAt(u),r=T.rooms[j],m=r.m,a0=j===0?headingAt(0):headingAt(u,true);
+    let cx=p.x,cz=p.z,tx=0,tz=0,lookY=1.2;
+    if(!r.out){const e=T.curve.getPointAt(Math.max(0,u-1.5/Math.max(1,T.len))),cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]];
+      cs.sort((A,B)=>Math.hypot(A[0]-e.x,A[1]-e.z)-Math.hypot(B[0]-e.x,B[1]-e.z));
+      // stand in a free corner (entry side first) and look at the opposite one
+      for(const c of cs){const sx=Math.sign((m[0]+m[1])/2-c[0]),sz=Math.sign((m[2]+m[3])/2-c[1]);let ok=false;
+        for(const d of [0.55,0.75,1.0]){const x=c[0]+sx*d,z=c[1]+sz*d;if(!blocked(x,z,BODY)&&lineClear([p.x,p.z],[x,z],0.15)){cx=x;cz=z;ok=true;break;}}
+        if(ok){const o=cs.find(q=>q[0]!==c[0]&&q[1]!==c[1]);tx=o[0]-sx*0.6;tz=o[1]-sz*0.6;break;}}
+      if(cx===p.x&&cz===p.z){tx=(m[0]+m[1])/2;tz=(m[2]+m[3])/2;if(Math.hypot(tx-p.x,tz-p.z)<0.5){tx=p.x+Math.cos(a0);tz=p.z+Math.sin(a0);}}
+      lookY=0.95;}
+    return{u,a0,a1:Math.atan2(tz-cz,tx-cx),cx,cz,px:p.x,pz:p.z,lookY};});return T.st;}
 const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t;};
-function tourWalkCam(s){ // s 0..1 across the walk -> {pos,look}
-  const T=tour.path,st=tourStops(),N=st.length,x=Math.max(0,Math.min(1,s))*N,j=Math.min(N-1,Math.floor(x)),f=Math.min(1,x-j),ez=easeFn('sine.inOut');
-  let u,yaw,bk=0,bkA=0,ly;
-  if(j===0||f>=TOUR_TRV){const g=j===0?ez(f):ez((f-TOUR_TRV)/(1-TOUR_TRV));u=st[j].u;yaw=angLerp(st[j].a0,st[j].a1,g);bk=st[j].back*g;bkA=st[j].a1;ly=TOUR_EYE-0.12+(st[j].lookY-TOUR_EYE+0.12)*g;}
-  else{const l=ez(f/TOUR_TRV),w=Math.min(1,l/0.3);u=st[j-1].u+(st[j].u-st[j-1].u)*l;yaw=angLerp(st[j-1].a1,headingAt(u),w);
-    bk=st[j-1].back*(1-w);bkA=st[j-1].a1;ly=st[j-1].lookY+(TOUR_EYE-0.12-st[j-1].lookY)*w;if(l>0.75)yaw=angLerp(yaw,st[j].a0,(l-0.75)/0.25);}
-  const pos=T.curve.getPointAt(u).clone();pos.x-=Math.cos(bkA)*bk;pos.z-=Math.sin(bkA)*bk;
-  const look=new THREE.Vector3(pos.x+Math.cos(yaw),ly,pos.z+Math.sin(yaw));return{pos,look};}
+function tourWalkCam(s){ // s 0..1 across the walk -> {pos,look,fov}
+  const T=tour.path,st=tourStops(),N=st.length,x=Math.max(0,Math.min(1,s))*N,j=Math.min(N-1,Math.floor(x)),f=Math.min(1,x-j),ez=easeFn('sine.inOut'),E=TOUR_EYE-0.12;
+  let pos,yaw,ly;
+  if(j===0||f>=TOUR_TRV){const S=st[j],g=j===0?ez(f):ez((f-TOUR_TRV)/(1-TOUR_TRV));pos=new THREE.Vector3(S.px+(S.cx-S.px)*g,TOUR_EYE,S.pz+(S.cz-S.pz)*g);
+    yaw=angLerp(S.a0,S.a1,g);ly=E+(S.lookY-E)*g;}
+  else{const S=st[j-1],l=ez(f/TOUR_TRV),w=ez(Math.min(1,l/0.3)),u=S.u+(st[j].u-S.u)*l,c=T.curve.getPointAt(u);
+    pos=new THREE.Vector3(S.cx+(c.x-S.cx)*w,TOUR_EYE,S.cz+(c.z-S.cz)*w);yaw=angLerp(S.a1,headingAt(u),w);ly=S.lookY+(E-S.lookY)*w;
+    if(l>0.75)yaw=angLerp(yaw,st[j].a0,(l-0.75)/0.25);}
+  return{pos,look:new THREE.Vector3(pos.x+Math.cos(yaw),ly,pos.z+Math.sin(yaw))};}
 /* --- captions built from the home's data --- */
 function tourCaptions(){const doors=OPENINGS.filter(o=>o.type==='door'&&!o.cab).length,slides=OPENINGS.filter(o=>/^slide[23]?$/.test(o.type)&&!o.panel).length,
     wins=OPENINGS.filter(o=>['pivot','slide','louvre'].includes(o.type)).length,rooms=ROOMS.filter(r=>r.label!==false&&!r.out).length,outs=ROOMS.filter(r=>r.out&&r.label!==false).length;
@@ -1298,12 +1306,13 @@ const _v=new THREE.Vector3(),_l=new THREE.Vector3();
 function applyTour(p){
   const q=tourProxyAt(p),h=Math.max(0.001,q.wallH);wallGroup.scale.y=h;staticGroup.scale.y=h;
   const cut=CEIL-(CEIL-CUT)*q.clipDown+(CEIL-CUT)*q.clipUp;tour.plane.constant=cut>=CEIL-0.01?100:cut+0.002;
-  const top=new THREE.Vector3(0,fitDist()*1.02,0.01),hero=iso(),t=q.camT;
+  camera.fov=45;const top=new THREE.Vector3(0,fitDist()*1.02,0.01),hero=iso(),t=q.camT;
   const base=new THREE.Vector3(top.x+(hero.x-top.x)*t,top.y+(hero.y-top.y)*t,top.z+(hero.z-top.z)*t);
   if(!tour.path||p<0.43){camera.position.copy(base);camera.lookAt(0,0,0);}
   else if(p<WALK0){const w=tourWalkCam(0),e=q.enterT;camera.position.copy(hero).lerp(w.pos,e);_l.set(0,0,0).lerp(w.look,e);camera.lookAt(_l);}
   else if(p<WALK1){const w=tourWalkCam((p-WALK0)/(WALK1-WALK0));camera.position.copy(w.pos);camera.lookAt(w.look);}
   else{const w=tourWalkCam(1),e=q.exitT;camera.position.copy(w.pos).lerp(hero,e);_l.copy(w.look).lerp(_v.set(0,0,0),e);camera.lookAt(_l);}
+  const wide=!tour.path||p<0.43?0:p<WALK0?q.enterT:p<WALK1?1:1-q.exitT;camera.fov=45+27*wide;camera.updateProjectionMatrix(); // wider lens indoors
   const n=tour.order.length||1;
   tour.order.forEach((it,k)=>{const st=k/n*0.75,l=Math.max(0,Math.min(1,(q.dropP-st)/0.25)),e=1-Math.pow(1-l,3);
     it.obj.visible=l>0;it.obj.position.y=it.e+(1-e)*(it.def.mount==='ceil'?-1.2:2.4);});
@@ -1331,7 +1340,7 @@ function enterTour(){
 function exitTour(){
   if(!tour.active)return;tour.active=false;
   if(tour.lenis){try{tour.lenis.destroy();}catch(_){}tour.lenis=null;}$('#tourScroll').onscroll=null;
-  tour.plane.constant=100;items.forEach(it=>{it.obj.visible=true;placeObj(it);});
+  tour.plane.constant=100;camera.fov=45;camera.updateProjectionMatrix();items.forEach(it=>{it.obj.visible=true;placeObj(it);});
   if(tour.saved){opTarget=tour.saved.ops;updateOpButtons();}
   setWalls(tour.saved?tour.saved.cap:wallCap);buildStatic();wallGroup.scale.y=1;staticGroup.scale.y=1;
   $('#tour').hidden=true;$('#hint').hidden=false;controls.enabled=true;controls.target.set(0,0,0);

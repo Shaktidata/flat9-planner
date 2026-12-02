@@ -27,3 +27,9 @@ Copy `src/properties/flat9.js` to `src/properties/<id>.js`, give it a new `id` a
 - `build.py`: inlines the homes into the planner and builds the pages
 - `index.html`: the built page that GitHub Pages serves
 - `.nojekyll`: tells Pages to serve the files as they are
+
+## Tour link and full screen
+
+Open the planner with `#home=<id>&view=tour` after the address (for example `.../flat9-planner/#home=unit10&view=tour`) to land straight in that home's Tour.
+The **Copy link** button in the Tour builds this for you; **Full screen** hides the side panel and header.
+To mark a home's front door (where the Tour starts), label the door "Main door" or "entry", or set `entry:true` on it.

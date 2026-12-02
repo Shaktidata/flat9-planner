@@ -90,7 +90,7 @@ a{color:var(--accent)}
 #view{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .hint{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
 .tour{position:absolute;inset:0}
-.tour-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;cursor:ns-resize}
+.tour-scroll{touch-action:pan-y;position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;cursor:ns-resize}
 .tour-scroll::-webkit-scrollbar{display:none}
 .tour-track{height:2000%}
 .tour-cap{position:absolute;left:16px;top:16px;max-width:min(380px,calc(100% - 32px));pointer-events:none;padding:14px 18px 16px;border-radius:14px;background:color-mix(in srgb,var(--panel) 84%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--shadow);transition:opacity .35s ease,transform .35s ease}
@@ -104,6 +104,11 @@ a{color:var(--accent)}
 .tour-cue{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none;transition:opacity .4s}
 .tour-cue::after{content:"";display:block;width:1px;height:22px;margin:6px auto 0;background:var(--muted);animation:cue 1.6s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* full screen: just the stage */
+.app.tour-full{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.app.tour-full>header,.app.tour-full>aside{display:none}
+.app.tour-full .stage{grid-row:1;grid-column:1}
+@media (max-width:760px){.tour-foot{left:12px;right:12px;gap:6px;flex-wrap:wrap}.tour-bar{flex-basis:100%;order:-1}.tour-cap{left:10px;top:10px;padding:10px 14px 12px}.tour-cap p{font-size:12.5px}}
 @media (prefers-reduced-motion: reduce){.tour-cue::after{animation:none}.tour-cap{transition:none}}
 .walkpad{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
 .walkpad button{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--fg);font-size:18px;cursor:pointer;touch-action:none}
@@ -213,7 +218,7 @@ a{color:var(--accent)}
       <div class="tour-scroll" id="tourScroll" aria-label="Scroll to build the home"><div class="tour-track" id="tourTrack"></div></div>
       <div class="tour-cap" id="tourCap" aria-live="polite"><span class="tour-kicker" id="tourKick"></span><h2 id="tourTitle"></h2><p id="tourText"></p></div>
       <div class="tour-foot"><div class="tour-bar"><div class="tour-fill" id="tourFill"></div></div>
-        <button class="btn sm" id="tourPlay">Play</button><button class="btn sm" id="tourRestart">Restart</button></div>
+        <button class="btn sm" id="tourPlay">Play</button><button class="btn sm" id="tourRestart">Restart</button><button class="btn sm" id="tourLink" title="Copy a link that opens this tour">Copy link</button><button class="btn sm" id="tourFull" title="Full screen">Full screen</button></div>
       <div class="tour-cue" id="tourCue">Scroll</div>
     </div>
     <div class="walkpad" id="walkpad" hidden aria-label="Walk controls">
@@ -1355,6 +1360,7 @@ function exitTour(){
   tour.plane.constant=100;camera.fov=45;camera.updateProjectionMatrix();items.forEach(it=>{it.obj.visible=true;placeObj(it);});
   if(tour.saved){opTarget=tour.saved.ops;updateOpButtons();}
   setWalls(tour.saved?tour.saved.cap:wallCap);buildStatic();wallGroup.scale.y=1;staticGroup.scale.y=1;
+  if(document.querySelector('.app').classList.contains('tour-full'))tourFull(false);
   $('#tour').hidden=true;$('#hint').hidden=false;controls.enabled=true;controls.target.set(0,0,0);
 }
 function tourStep(dt,now){
@@ -1369,7 +1375,16 @@ $('#vtour').onclick=()=>{setView('tour');enterTour();};
 $('#tourPlay').onclick=()=>{if(tour.playing){tour.playing=false;tourScrollTo(tour.target,0);$('#tourPlay').textContent='Play';return;}
   if(tour.target>=0.999)tourScrollTo(0,0);tour.playing=true;$('#tourPlay').textContent='Pause';setTimeout(()=>tourScrollTo(1,45*(1-tour.target)),30);};
 $('#tourRestart').onclick=()=>{tour.playing=false;$('#tourPlay').textContent='Play';tourScrollTo(0,1.5);};
-addEventListener('keydown',e=>{if(tour.active&&e.key==='Escape')view3d();});
+const SITE_URL='https://shaktidata.github.io/flat9-planner/';
+function tourFull(on){const app=document.querySelector('.app');app.classList.toggle('tour-full',on);$('#tourFull').textContent=on?'Exit full screen':'Full screen';
+  try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+    else if(!on&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(_){}
+  setTimeout(resize,60);}
+$('#tourFull').onclick=()=>tourFull(!document.querySelector('.app').classList.contains('tour-full'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.querySelector('.app').classList.contains('tour-full'))tourFull(false);});
+$('#tourLink').onclick=()=>{const base=/github\.io$/.test(location.hostname)?location.href.split('#')[0]:SITE_URL,u=base+'#home='+encodeURIComponent(P.id)+'&view=tour';
+  const done=()=>toast('Tour link copied');try{navigator.clipboard.writeText(u).then(done,()=>toast(u));}catch(_){toast(u);}};
+addEventListener('keydown',e=>{if(tour.active&&e.key==='Escape'){if(document.querySelector('.app').classList.contains('tour-full'))tourFull(false);else view3d();}});
 function setWalls(h){wallCap=h;buildWalls();$('#wcut').setAttribute('aria-pressed',h<3);$('#wfull').setAttribute('aria-pressed',h>=3);}
 $('#wcut').onclick=()=>setWalls(1.2);$('#wfull').onclick=()=>setWalls(3);
 $('#op-open').onclick=()=>setAllOps(1);$('#op-close').onclick=()=>setAllOps(0);
@@ -1382,7 +1397,10 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)retur
 let fitted=false;
 new ResizeObserver(()=>{resize();if(!fitted&&stage.clientWidth){fitted=true;fitCamera();}}).observe(stage);resize();
 let lastHome=null;try{lastHome=localStorage.getItem(KEYP+'last');}catch(_){}
+const linkOpts=new URLSearchParams(location.hash.replace(/^#/,'')),linkTour=linkOpts.get('view')==='tour'||/(^|[#&])tour($|&)/.test(location.hash);
+if(linkOpts.get('home')&&HOMES.some(h=>h.id===linkOpts.get('home')))lastHome=linkOpts.get('home');
 switchHome(lastHome);
+if(linkTour)setTimeout(()=>$('#vtour').click(),600); // a shared link opens straight into the Tour
 let lastT=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;if(anim)anim(now);
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;for(let i=0;i<opParts.length;i++){if(opCur[i]!==opTarget[i]){const d=opTarget[i]-opCur[i],st=rm?1:dt*1.8;opCur[i]=Math.abs(d)<=st?opTarget[i]:opCur[i]+Math.sign(d)*st;const c=Math.abs(opCur[i]),e=Math.sign(opCur[i])*c*c*(3-2*c);opParts[i].apply(e);}}if(tour.active)tourStep(dt,now);else if(walk.active)walkStep(dt);else controls.update();renderer.render(scene,camera);}

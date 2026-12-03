@@ -959,7 +959,7 @@ function apply(p,now){
   dims.forEach(d=>{if(d.material&&d.material.opacity!=null&&!d.material.isShaderMaterial){d.material.opacity=q.extras*(1-q.inkFade)*0.9;d.visible=d.material.opacity>0.003;}});
   const paperGrid=1-q.inkFade;paper.material.uniforms.uGrid.value=paperGrid;
   // cut heights: the drawing is cut at 1.2 m; the model rises to it, then to 2.4 m for the dollhouse
-  const inkCut=L(1.2,2.4,q.cut2);U.cut.value=inkCut;meshPlane.constant=Math.max(0.0005,L(0,1.2,q.rise)+L(0,1.2,q.cut2));
+  const inkCut=L(1.2,2.4,q.cut2);U.cut.value=inkCut;const mc=L(0,1.2,q.rise)+L(0,1.2,q.cut2);meshPlane.constant=mc<0.002?-1:mc; // nothing of the model shows until it starts to rise
   // furniture: footprints in ink, then volumes rising in route order, a brief lift, and settle
   const n=furn.length||1;
   furn.forEach((f,i)=>{const s=clamp01((q.extrude-(i/n)*0.45)/0.55),h=Math.max(0.002,s);f.obj.scale.y=h;

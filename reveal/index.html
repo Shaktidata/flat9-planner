@@ -1056,22 +1056,34 @@ function interest(r,peek){const pts=[],inR=(x,z)=>inRect(r,x,z,0.35);
   const m=r.m,i=0.3;[[m[0]+i,m[2]+i],[m[0]+i,m[3]-i],[m[1]-i,m[2]+i],[m[1]-i,m[3]-i]].forEach(c=>pts.push({x:c[0],z:c[1],w:peek?0.55:0.15}));
   if(peek)pts.push({x:(m[0]+m[1])/2,z:(m[2]+m[3])/2,w:0.7});
   return pts;}
-const H_DESIGN=76*Math.PI/180,DIRS=24,STEP=2*Math.PI/DIRS;
-// pick the viewpoint and the pan (start and end direction) that show the most of the room, end on a good view, and move no more than needed
-function compose(r,cands,peek){const pts=interest(r,peek),H=H_DESIGN;let best=null;
+const H_DESIGN=76*Math.PI/180;
+// The architectural photographer's rule, applied to the real plan: stand near a corner (by the way in, or for a terrace or balcony at its far end),
+// look along the room's diagonal, and pan between the two far walls, so the room is read from one side to the other (about 160–180° with the lens).
+// Bathrooms: stand at the doorway and pan between the two far corners. Each candidate is scored on what it actually sees.
+function compose(r,cands,peek){const pts=interest(r,peek),m=r.m,H=H_DESIGN,cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]];
+  const doors=OPENINGS.filter(o=>!o.cab&&(o.type==='door'||/^slide/.test(o.type))).map(o=>[wx((o.r[0]+o.r[1])/2),wz((o.r[2]+o.r[3])/2)]).filter(d=>inRect(r,d[0],d[1],0.35));
+  let best=null;
   for(const c of cands){
-    const info=pts.map(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz),near=peek?0.7:1.1,mid=peek?1.1:1.7;
-      const df=d<near?0.15:d<mid?0.6:d>7?0.8:1;return{ang:Math.atan2(dz,dx),v:d>0.25&&sightFree(c[0],c[1],q.x,q.z,q.skip)?q.w*df:0};});
-    // a view is worth more when it holds things worth seeing and opens up: an average depth across the frame, and no wall right in front
-    const views=[];for(let k=0;k<DIRS;k++){const a=k*STEP;let s=0;info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-a))<H/2)s+=t.v;});
-      let dm=0;for(const o of [-0.4,-0.2,0,0.2,0.4])dm+=Math.min(depthAlong(c[0],c[1],a+o*H),7)/5;const dc=depthAlong(c[0],c[1],a);
-      views.push(s+0.3*dm-(dc<2.4?(2.4-dc)*2.2:0));}
-    const clr=clearance(c[0],c[1]);
-    for(let k=0;k<DIRS;k++)for(const span of (peek?[2,3,4]:[4,6,8,10,12]))for(const dirn of [1,-1]){ // pans of 60–180° in rooms, 30–60° at a bathroom door
-      const a0=k*STEP,a1=a0+dirn*span*STEP,mid=(a0+a1)/2,half=span*STEP/2+H/2;let cov=0;
-      info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-mid))<half)cov+=t.v;});
-      const k1=((k+dirn*span)%DIRS+DIRS)%DIRS,vs=views[k],ve=views[k1],sc=cov+0.6*Math.min(vs,ve)+0.3*(vs+ve)+0.25*Math.min(clr,1)-0.012*span; // both the opening and the closing view must be good
-      if(!best||sc>best.sc)best={sc,p:c,a0,a1};}}
+    let corner=null;
+    if(peek){corner=cs.slice().sort((A,B)=>Math.hypot(A[0]-c[0],A[1]-c[1])-Math.hypot(B[0]-c[0],B[1]-c[1]))[0];} // nearest corner of the bathroom; the far side is opposite
+    else{corner=cs.reduce((bst,k)=>Math.hypot(k[0]-c[0],k[1]-c[1])<Math.hypot(bst[0]-c[0],bst[1]-c[1])?k:bst,cs[0]);if(Math.hypot(corner[0]-c[0],corner[1]-c[1])>1.5)continue;}
+    const O=[m[0]+m[1]-corner[0],m[2]+m[3]-corner[1]],A=[O[0],corner[1]],B=[corner[0],O[1]];
+    const aO=Math.atan2(O[1]-c[1],O[0]-c[0]);let aA=aO+wrap(Math.atan2(A[1]-c[1],A[0]-c[0])-aO),aB=aO+wrap(Math.atan2(B[1]-c[1],B[0]-c[0])-aO);
+    const inset=H*(peek?0.36:0.34);let a0=aA+Math.sign(aO-aA)*inset,a1=aB+Math.sign(aO-aB)*inset;
+    if(Math.sign(a1-aO)===Math.sign(a0-aO)||Math.abs(a1-a0)<0.35){a0=aO-0.17;a1=aO+0.17;} // a narrow room: a short pan about the diagonal
+    // what it sees across the whole pan
+    let cov=0;const lo=Math.min(a0,a1)-H/2,hi=Math.max(a0,a1)+H/2;
+    pts.forEach(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz);if(d<0.4)return;const ang=aO+wrap(Math.atan2(dz,dx)-aO);if(ang<lo||ang>hi)return;
+      if(!sightFree(c[0],c[1],q.x,q.z,q.skip))return;cov+=q.w*(d<(peek?0.7:1.1)?0.2:d<(peek?1.1:1.7)?0.6:1);});
+    const dA=depthAlong(c[0],c[1],a0),dB=depthAlong(c[0],c[1],a1),dO=depthAlong(c[0],c[1],aO),diag=Math.hypot(O[0]-c[0],O[1]-c[1]);
+    let sc=cov+0.45*Math.min(diag,7)+0.25*Math.min(clearance(c[0],c[1]),1)-(dA<2.0?(2.0-dA)*1.5:0)-(dB<2.0?(2.0-dB)*1.5:0)-(dO<diag*0.6?2:0);
+    if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));sc+=r.out?Math.min(dd,4)*0.4:(dd<2.6?0.8:0);} // indoors: by the way in; outdoors: away from the door, looking back
+    if(peek)sc-=Math.abs(c.t+0.2)*0.8; // at the threshold, not far outside it
+    if(!best||sc>best.sc)best={sc,p:c,a0,a1,aO};}
+  if(!best)return null;
+  // start the pan on the side nearer the way in, so arriving and panning read as one movement
+  if(doors.length){const d=doors.reduce((b_,x)=>Math.hypot(x[0]-best.p[0],x[1]-best.p[1])<Math.hypot(b_[0]-best.p[0],b_[1]-best.p[1])?x:b_,doors[0]),hin=Math.atan2(best.p[1]-d[1],best.p[0]-d[0]);
+    if(Math.abs(wrap(best.a1-hin))<Math.abs(wrap(best.a0-hin))){const t=best.a0;best.a0=best.a1;best.a1=t;}}
   return best;}
 function buildRoute(){
   if(!door)return null;const R=0.26;
@@ -1088,7 +1100,7 @@ function buildRoute(){
       const d=s.door,x=wx((d.r[0]+d.r[1])/2),z=wz((d.r[2]+d.r[3])/2),dh=isHoriz(d.wall.r),n=dh?[0,1]:[1,0],sg=inRect(r,x+n[0]*0.5,z+n[1]*0.5)?1:-1,
         half=(dh?Math.abs(d.r[1]-d.r[0]):Math.abs(d.r[3]-d.r[2]))/2000,lat=dh?[1,0]:[0,1];
       for(const t of [-1.15,-0.9,-0.65,-0.4,-0.15,0.1,0.3])for(const l of [0,-0.15,0.15,-0.3,0.3]){if(t>-0.25&&Math.abs(l)>half-0.15)continue;
-        const px=x+n[0]*sg*t+lat[0]*l,pz=z+n[1]*sg*t+lat[1]*l;if(!blocked(px,pz,0.2)&&B0&&B0.dist([px,pz])<Infinity)out.push([px,pz]);}
+        const px=x+n[0]*sg*t+lat[0]*l,pz=z+n[1]*sg*t+lat[1]*l;if(!blocked(px,pz,0.2)&&B0&&B0.dist([px,pz])<Infinity){const c=[px,pz];c.t=t;out.push(c);}}
       s.inward=[n[0]*sg,n[1]*sg];return out;}
     for(let x=m[0]+0.4;x<=m[1]-0.4+1e-6;x+=0.3)for(let z=m[2]+0.4;z<=m[3]-0.4+1e-6;z+=0.3)if(!blocked(x,z,0.4)&&B0&&B0.dist([x,z])<Infinity)out.push([x,z]);
     return out;};
@@ -1176,7 +1188,7 @@ function planWalk(){if(!route)return null;const parts=[];
   route.legs.forEach((lg,i)=>{const N=48,hs=[];
     for(let k=0;k<=N;k++){const d=lg.len*k/N,a=ptAt(lg,d),b=ptAt(lg,Math.min(lg.len,d+1.2)),prevH=hs.length?hs[hs.length-1]:Y;
       const h=Math.hypot(b[0]-a[0],b[1]-a[1])>0.05?Math.atan2(b[1]-a[1],b[0]-a[0]):prevH;hs.push(prevH+wrap(h-prevH));}
-    const s=lg.to;lg.hs=hs;lg.ys=hs[N]+wrap(s.a0-hs[N]);lg.d=wrap(s.a1-s.a0)||0;lg.sg=lg.d<0?-1:1;
+    const s=lg.to;lg.hs=hs;lg.ys=hs[N]+wrap(s.a0-hs[N]);lg.d=(s.a1-s.a0)||0;lg.sg=lg.d<0?-1:1;
     // a small step forward through the view while panning, only where there is room for it
     const end=ptAt(lg,lg.len),mid=lg.ys+lg.d/2,fx=Math.cos(mid),fz=Math.sin(mid),push=s.kind==='peek'?0.15:0.2;
     lg.push=lineClear(end,[end[0]+fx*push,end[1]+fz*push],0.25)?push:0;lg.fx=fx;lg.fz=fz;

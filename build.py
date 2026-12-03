@@ -7,8 +7,13 @@ Writes:
   index.html            the full page that GitHub Pages serves
   dist/preview.html     the same page without the <!doctype>/<head> wrapper, for the Claude preview
 
+Then runs build_reveal.py, so the Architectural Reveal (reveal/index.html) is always rebuilt
+from the same planner code and homes. To build only the planner, run:  python3 build.py --planner-only
+
 Run:  python3 build.py
 """
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -37,3 +42,9 @@ split = body.index('<div class="app">')
 html = head + body[:split] + "</head>\n<body>\n" + body[split:] + "\n</body>\n</html>\n"
 (root / "index.html").write_text(html, encoding="utf-8")
 print(f"Built index.html ({len(html):,} bytes) and dist/preview.html with homes: {', '.join(p.stem for p in homes)}")
+
+# The Reveal copies engine sections from src/app.html, so rebuild it whenever the planner is built.
+if "--planner-only" not in sys.argv[1:]:
+    result = subprocess.run([sys.executable, str(root / "build_reveal.py")])
+    if result.returncode != 0:
+        raise SystemExit("The planner was built, but build_reveal.py failed (see the message above).")

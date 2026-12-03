@@ -283,7 +283,7 @@ const PO={draw:{value:0},alpha:{value:0}};
   pm.frustumCulled=false;pm.renderOrder=2;scene.add(pm);}
 
 /* ---------- ceilings, only while the camera is inside (the sun still reaches the rooms through the open top in the dollhouse) ---------- */
-const ceilMat=new THREE.MeshStandardMaterial({color:lin('#f3f1ec'),roughness:0.95,side:THREE.DoubleSide});
+const ceilMat=new THREE.MeshStandardMaterial({color:lin('#f3f1ec'),emissive:lin('#c9c4bb'),emissiveIntensity:0.75,roughness:0.95,side:THREE.DoubleSide}); // lit as if by the room, not only by the sky
 const ceilings=new THREE.Group();ROOMS.forEach(r=>{if(r.out)return;r.rects.forEach(c=>{const m=new THREE.Mesh(new THREE.PlaneGeometry((c[1]-c[0])/1000,(c[3]-c[2])/1000),ceilMat);
   m.rotation.x=Math.PI/2;m.position.set(wx((c[0]+c[1])/2),CEIL-0.002,wz((c[2]+c[3])/2));m.castShadow=false;m.receiveShadow=false;ceilings.add(m);});});
 ceilings.visible=false;scene.add(ceilings);
@@ -385,10 +385,10 @@ function compose(r,cands,peek){const pts=interest(r,peek),H=H_DESIGN;let best=nu
     const views=[];for(let k=0;k<DIRS;k++){const a=k*STEP;let s=0;info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-a))<H/2)s+=t.v;});
       const dc=depthAlong(c[0],c[1],a);views.push(s+0.18*Math.min(dc,6)-(dc<1.8?(1.8-dc)*1.4:0));}
     const clr=clearance(c[0],c[1]);
-    for(let k=0;k<DIRS;k++)for(const span of (peek?[0,2,3,4]:[0,2,4,6,8]))for(const dirn of (span?[1,-1]:[1])){
+    for(let k=0;k<DIRS;k++)for(const span of (peek?[2,3,4]:[4,6,8,10,12]))for(const dirn of [1,-1]){ // pans of 60–180° in rooms, 30–60° at a bathroom door
       const a0=k*STEP,a1=a0+dirn*span*STEP,mid=(a0+a1)/2,half=span*STEP/2+H/2;let cov=0;
       info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-mid))<half)cov+=t.v;});
-      const k1=((k+dirn*span)%DIRS+DIRS)%DIRS,sc=cov+0.35*views[k]+0.6*views[k1]+0.25*Math.min(clr,1)-0.06*span;
+      const k1=((k+dirn*span)%DIRS+DIRS)%DIRS,sc=cov+0.35*views[k]+0.6*views[k1]+0.25*Math.min(clr,1)-0.025*span;
       if(!best||sc>best.sc)best={sc,p:c,a0,a1};}}
   return best;}
 function buildRoute(){
@@ -547,7 +547,7 @@ function apply(p,now){
   // furniture: footprints in ink, then volumes rising from the door outward, each lifting briefly and settling back into place
   const n=furn.length||1;
   furn.forEach((f,i)=>{const k=f.order;
-    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02&&(()=>{const d=Math.hypot(camera.position.x-f.x,camera.position.z-f.z);return d>1.35&&!(f.box.y0<EYE+0.9&&d<2.4);})();f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // not when the camera stands right under one // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
+    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02&&(()=>{const d=Math.hypot(camera.position.x-f.x,camera.position.z-f.z);return d>1.35&&!(f.box.y1-f.box.y0>0.3&&d<2.8);})();f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // not when the camera stands right under one // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
     const s=clamp01((q.extrude-(k/n)*0.45)/0.55);f.obj.scale.y=Math.max(0.002,s);f.meshes.forEach(m=>m.visible=s>0.001);
     const u=clamp01((q.lift-(k/n)*0.4)/0.6),bump=u<=0||u>=1?0:Math.pow(Math.sin(Math.PI*u),1.6);f.g.position.y=f.e+0.34*bump;});
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon, opened up inside

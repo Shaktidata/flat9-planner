@@ -406,7 +406,9 @@ function compose(r,cands,peek){const pts=interest(r,peek);
       const j=Math.round(((Math.atan2(dz,dx)/RSTEP)%NRAY+NRAY)%NRAY)%NRAY,w=q[2]*(d<(peek?0.6:0.9)?0.3:1);M[j]+=w;tot+=w;});
     const view=k=>{let sum=0,near=0,fl=0;for(let o=-HALF;o<=HALF;o++){const jj=((k+o)%NRAY+NRAY)%NRAY,d=D[jj],e=o/HALF;sum+=Math.min(d,6);if(d<(peek?1.4:(r.out?2.4:2.9)))near++;fl+=M[jj]*(1-0.5*e*e);}
       const n=2*HALF+1;let it=0;items.forEach(t=>{let o=t.j-k;while(o>NRAY/2)o-=NRAY;while(o<-NRAY/2)o+=NRAY;if(Math.abs(o)<=HALF){const e=Math.abs(o)/HALF;it+=t.v*(1-0.7*e*e);}});
-      return it+fl+0.25*sum/n-2.6*near/n;};
+      // the middle of the frame must not be a wall close in front of the lens
+      let cd=9;for(let o=-2;o<=2;o++)cd=Math.min(cd,D[((k+o)%NRAY+NRAY)%NRAY]);const thr=peek?1.0:(r.out?2.2:2.4);
+      return it+fl+0.25*sum/n-2.6*near/n-(cd<thr?2.5*(thr-cd):0);};
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
     let gx=0,gz=0,gw=0;FLOORPTS.get(r).forEach(q=>{gx+=q[0]*q[2];gz+=q[1]*q[2];gw+=q[2];});const aG=Math.atan2(gz/gw-c[1],gx/gw-c[0]),tol=(peek?15:28)*Math.PI/180;
     let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);

@@ -371,39 +371,40 @@ function clearance(x,z){let m=1.5;for(const r of BLK.concat(FBLK)){const cx=Math
 function interest(r,peek){const pts=[],inR=(x,z)=>inRect(r,x,z,0.35);
   furn.forEach(f=>{if(f.ceil)return;const x=(f.box.x0+f.box.x1)/2,z=(f.box.z0+f.box.z1)/2;if(!inR(x,z))return;const ar=(f.box.x1-f.box.x0)*(f.box.z1-f.box.z0);pts.push({x,z,w:Math.min(1.4,0.35+ar*0.35),skip:f.vb});});
   FIXTURES.forEach(fx=>{const x0=wx(fx.r[0]),x1=wx(fx.r[1]),z0=Math.min(wz(fx.r[2]),wz(fx.r[3])),z1=Math.max(wz(fx.r[2]),wz(fx.r[3])),lx=x1-x0>z1-z0,L_=Math.max(x1-x0,z1-z0),n=Math.max(1,Math.round(L_/0.8));
-    for(let k=0;k<n;k++){const t=(k+0.5)/n,x=lx?x0+(x1-x0)*t:(x0+x1)/2,z=lx?(z0+z1)/2:z0+(z1-z0)*t;if(inR(x,z))pts.push({x,z,w:0.5});}});
-  OPENINGS.forEach(o=>{if(o.cab)return;const x=wx((o.r[0]+o.r[1])/2),z=wz((o.r[2]+o.r[3])/2);if(!inR(x,z))return;pts.push({x,z,w:o.type==='door'?0.3:/^slide/.test(o.type)?0.9:0.75});});
+    for(let k=0;k<n;k++){const t=(k+0.5)/n,x=lx?x0+(x1-x0)*t:(x0+x1)/2,z=lx?(z0+z1)/2:z0+(z1-z0)*t;if(inR(x,z))pts.push({x,z,w:0.3});}});
+  OPENINGS.forEach(o=>{if(o.cab)return;const x=wx((o.r[0]+o.r[1])/2),z=wz((o.r[2]+o.r[3])/2);if(!inR(x,z))return;pts.push({x,z,w:o.type==='door'?0.25:/^slide/.test(o.type)?0.7:0.55});});
   const m=r.m,i=0.3;[[m[0]+i,m[2]+i],[m[0]+i,m[3]-i],[m[1]-i,m[2]+i],[m[1]-i,m[3]-i]].forEach(c=>pts.push({x:c[0],z:c[1],w:peek?0.55:0.15}));
   if(peek)pts.push({x:(m[0]+m[1])/2,z:(m[2]+m[3])/2,w:0.7});
   return pts;}
-const H_DESIGN=76*Math.PI/180;
-// The architectural photographer's rule, applied to the real plan: stand near a corner (by the way in, or for a terrace or balcony at its far end),
-// look along the room's diagonal, and pan between the two far walls, so the room is read from one side to the other (about 160–180° with the lens).
-// Bathrooms: stand at the doorway and pan between the two far corners. Each candidate is scored on what it actually sees.
-function compose(r,cands,peek){const pts=interest(r,peek),m=r.m,H=H_DESIGN,cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]];
+const H_DESIGN=76*Math.PI/180,NRAY=72,RSTEP=2*Math.PI/NRAY,HALF=Math.round(H_DESIGN/2/RSTEP);
+// How a framed view is judged, from the real plan: what worth seeing falls inside the frame (and is not hidden behind a wall or a tall piece),
+// how far the eye can travel across the frame, and how much of the frame is a wall close in front of the camera.
+// A room is shown from the viewpoint, and between the two directions, that together show the most of it, open on a good view and close on one.
+function compose(r,cands,peek){const pts=interest(r,peek);
   const doors=OPENINGS.filter(o=>!o.cab&&(o.type==='door'||/^slide/.test(o.type))).map(o=>[wx((o.r[0]+o.r[1])/2),wz((o.r[2]+o.r[3])/2)]).filter(d=>inRect(r,d[0],d[1],0.35));
+  const m=r.m,far=c=>Math.max(...[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]].map(k=>Math.hypot(k[0]-c[0],k[1]-c[1])));
+  // keep the search affordable: the most promising viewpoints first (far from the opposite side, with elbow room)
+  const pool=cands.map(c=>({c,pre:far(c)+0.6*Math.min(clearance(c[0],c[1]),1)})).sort((A,B)=>B.pre-A.pre).slice(0,peek?24:40);
   let best=null;
-  for(const c of cands){
-    let corner=null;
-    if(peek){corner=cs.slice().sort((A,B)=>Math.hypot(A[0]-c[0],A[1]-c[1])-Math.hypot(B[0]-c[0],B[1]-c[1]))[0];} // nearest corner of the bathroom; the far side is opposite
-    else{corner=cs.reduce((bst,k)=>Math.hypot(k[0]-c[0],k[1]-c[1])<Math.hypot(bst[0]-c[0],bst[1]-c[1])?k:bst,cs[0]);if(Math.hypot(corner[0]-c[0],corner[1]-c[1])>1.5)continue;}
-    const O=[m[0]+m[1]-corner[0],m[2]+m[3]-corner[1]],A=[O[0],corner[1]],B=[corner[0],O[1]];
-    const aO=Math.atan2(O[1]-c[1],O[0]-c[0]);let aA=aO+wrap(Math.atan2(A[1]-c[1],A[0]-c[0])-aO),aB=aO+wrap(Math.atan2(B[1]-c[1],B[0]-c[0])-aO);
-    const inset=H*(peek?0.36:0.34);let a0=aA+Math.sign(aO-aA)*inset,a1=aB+Math.sign(aO-aB)*inset;
-    if(Math.sign(a1-aO)===Math.sign(a0-aO)||Math.abs(a1-a0)<0.35){a0=aO-0.17;a1=aO+0.17;} // a narrow room: a short pan about the diagonal
-    // what it sees across the whole pan
-    let cov=0;const lo=Math.min(a0,a1)-H/2,hi=Math.max(a0,a1)+H/2;
-    pts.forEach(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz);if(d<0.4)return;const ang=aO+wrap(Math.atan2(dz,dx)-aO);if(ang<lo||ang>hi)return;
-      if(!sightFree(c[0],c[1],q.x,q.z,q.skip))return;cov+=q.w*(d<(peek?0.7:1.1)?0.2:d<(peek?1.1:1.7)?0.6:1);});
-    const dA=depthAlong(c[0],c[1],a0),dB=depthAlong(c[0],c[1],a1),dO=depthAlong(c[0],c[1],aO),diag=Math.hypot(O[0]-c[0],O[1]-c[1]);
-    let sc=cov+0.45*Math.min(diag,7)+0.25*Math.min(clearance(c[0],c[1]),1)-(dA<2.0?(2.0-dA)*1.5:0)-(dB<2.0?(2.0-dB)*1.5:0)-(dO<diag*0.6?2:0);
-    if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));sc+=r.out?Math.min(dd,4)*0.4:(dd<2.6?0.8:0);} // indoors: by the way in; outdoors: away from the door, looking back
-    if(peek)sc-=Math.abs(c.t+0.2)*0.8; // at the threshold, not far outside it
-    if(!best||sc>best.sc)best={sc,p:c,a0,a1,aO};}
+  for(const {c} of pool){
+    const D=new Float32Array(NRAY);for(let j=0;j<NRAY;j++)D[j]=Math.min(depthAlong(c[0],c[1],j*RSTEP),8);
+    const items=[];pts.forEach(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz);if(d<0.4)return;if(!sightFree(c[0],c[1],q.x,q.z,q.skip))return;
+      items.push({j:((Math.atan2(dz,dx)/RSTEP)%NRAY+NRAY)%NRAY,v:q.w*(d<(peek?0.7:1.1)?0.2:d<(peek?1.1:1.7)?0.6:1)});});
+    const inArc=(j,from,to)=>{const lo=Math.min(from,to),hi=Math.max(from,to);let x=j;while(x<lo-NRAY/2)x+=NRAY;while(x>hi+NRAY/2)x-=NRAY;return x>=lo&&x<=hi;};
+    const view=k=>{let sum=0,near=0;for(let o=-HALF;o<=HALF;o++){const d=D[((k+o)%NRAY+NRAY)%NRAY];sum+=Math.min(d,6);if(d<(peek?1.4:2.4))near++;}
+      let it=0;items.forEach(t=>{if(inArc(t.j,k-HALF,k+HALF))it+=t.v;});return it+0.35*sum/(2*HALF+1)-2.6*near/(2*HALF+1);};
+    const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
+    let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);
+    if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.6:0);}
+    if(peek)standB-=Math.abs(c.t+0.2)*0.8; // at the threshold rather than a step back from it
+    for(let k=0;k<NRAY;k+=3)for(const sp of (peek?[3,6,9]:[9,12,15,18,21,24]))for(const dirn of [1,-1]){ // pans of 15–45° at a bathroom door, 45–120° in a room
+      const k1=((k+dirn*sp)%NRAY+NRAY)%NRAY,Q0=V[k],Q1=V[k1];let cov=0;items.forEach(t=>{if(inArc(t.j,k-dirn*HALF,k+dirn*(sp+HALF)))cov+=t.v;});
+      const S=cov+0.8*Math.min(Q0,Q1)+0.3*(Q0+Q1)+standB-0.004*sp*5;
+      if(!best||S>best.sc)best={sc:S,p:c,a0:k*RSTEP,a1:k*RSTEP+dirn*sp*RSTEP,q0:Q0,q1:Q1};}}
   if(!best)return null;
   // start the pan on the side nearer the way in, so arriving and panning read as one movement
   if(doors.length){const d=doors.reduce((b_,x)=>Math.hypot(x[0]-best.p[0],x[1]-best.p[1])<Math.hypot(b_[0]-best.p[0],b_[1]-best.p[1])?x:b_,doors[0]),hin=Math.atan2(best.p[1]-d[1],best.p[0]-d[0]);
-    if(Math.abs(wrap(best.a1-hin))<Math.abs(wrap(best.a0-hin))){const t=best.a0;best.a0=best.a1;best.a1=t;}}
+    if(Math.abs(wrap(best.a1-hin))<Math.abs(wrap(best.a0-hin))){const t=best.a0;best.a0=best.a1;best.a1=t;const q=best.q0;best.q0=best.q1;best.q1=q;}}
   return best;}
 function buildRoute(){
   if(!door)return null;const R=0.26;
@@ -426,7 +427,7 @@ function buildRoute(){
     return out;};
   if(!B0||stops.some(s=>!candsFor(s).length)){useF=false;B0=bfs(inside,0.22);}
   const ok=[];
-  stops.forEach(s=>{const cs=candsFor(s);if(!cs.length)return;const c=compose(s.r,cs,s.kind==='peek');if(!c)return;s.p=c.p;s.a0=c.a0;s.a1=c.a1;ok.push(s);});
+  stops.forEach(s=>{const cs=candsFor(s);if(!cs.length)return;const c=compose(s.r,cs,s.kind==='peek');if(!c)return;s.p=c.p;s.a0=c.a0;s.a1=c.a1;s.q=[c.q0,c.q1,c.sc];ok.push(s);});
   if(!ok.length)return null;
   const firstI=ok.reduce((bi,s,i)=>s.kind==='room'&&B0.dist(s.p)<B0.dist(ok[bi].p)?i:bi,Math.max(0,ok.findIndex(s=>s.kind==='room')));
   const B=ok.map(s=>bfs(s.p,useF?R:0.22)),D=(i,j)=>B[i].dist(ok[j].p);
@@ -658,7 +659,7 @@ function loop(now){requestAnimationFrame(loop);if(document.hidden)return;if(leni
 MSG.hidden=true;requestAnimationFrame(loop);
 addEventListener('pagehide',e=>{if(!e.persisted){renderer.dispose();}});
 const READY=performance.now()-T0;
-window.__reveal={apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,route:()=>route,plan:()=>plan,inkGroup,frame:()=>frameH,
+window.__reveal={dbg:{depthAlong,VIEWBLK,BLK,FBLK,interest,sightFree},apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,route:()=>route,plan:()=>plan,inkGroup,frame:()=>frameH,
   set:p=>{target=cur=p;},stats:()=>({ready:Math.round(READY),inkSegments,info:{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geom:renderer.info.memory.geometries,tex:renderer.info.memory.textures},
     frames,renders,avgMs:frames?+(ftSum/frames).toFixed(1):0,maxMs:+ftMax.toFixed(1),dpr:renderer.getPixelRatio(),shadow:sun.shadow.mapSize.x}),resetStats:()=>{frames=0;ftSum=0;ftMax=0;lastT=0;}};
 })();

@@ -967,7 +967,7 @@ function apply(p,now){
     f.g.visible=f.def.mount!=='ceil';}); // ceiling fittings sit above the cut
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon
   hemi.intensity=L(0,0.95,q.rise)*L(1,0.5,q.warm);fill.intensity=L(0,0.38,q.rise)*L(1,0.3,q.warm);
-  const el=L(64,26,q.warm)*Math.PI/180,az=L(140,252,q.warm)*Math.PI/180;
+  const el=L(64,26,q.warm)*Math.PI/180,az=L(140,212,q.warm)*Math.PI/180;
   sun.position.set(TGT.x+Math.sin(az)*Math.cos(el)*24,Math.sin(el)*24,TGT.z+Math.cos(az)*Math.cos(el)*24);sun.target.position.copy(TGT);
   sun.intensity=L(0,0.6,q.sun)+L(0,0.75,q.warm);sun.color.set(0xffffff).lerp(new THREE.Color('#ffd6a6'),q.warm);
   catcher.material.opacity=0.16*q.sun*(1-q.sweepFloor*0.9);

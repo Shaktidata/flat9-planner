@@ -474,7 +474,7 @@ function apply(p,now){
   // furniture: footprints in ink, then volumes rising from the door outward, each lifting briefly and settling back into place
   const n=furn.length||1;
   furn.forEach((f,i)=>{const k=f.order;
-    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02&&Math.hypot(camera.position.x-f.x,camera.position.z-f.z)>1.35;f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // not when the camera stands right under one // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
+    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02&&(()=>{const d=Math.hypot(camera.position.x-f.x,camera.position.z-f.z);return d>1.35&&!(f.box.y0<EYE+0.9&&d<2.4);})();f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // not when the camera stands right under one // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
     const s=clamp01((q.extrude-(k/n)*0.45)/0.55);f.obj.scale.y=Math.max(0.002,s);f.meshes.forEach(m=>m.visible=s>0.001);
     const u=clamp01((q.lift-(k/n)*0.4)/0.6),bump=u<=0||u>=1?0:Math.pow(Math.sin(Math.PI*u),1.6);f.g.position.y=f.e+0.34*bump;});
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon, opened up inside
@@ -505,7 +505,7 @@ function apply(p,now){
   camera.fov=fov;camera.position.copy(pos);camera.lookAt(look);
   ceilings.visible=q.cut3>0.98&&q.cutBack<0.02&&pos.y<CEIL-0.3;
   const dist=camera.position.distanceTo(TGT);camera.near=dist>RAD*2.2?Math.max(0.05,dist-RAD*2):0.05;camera.far=dist+RAD*3;camera.updateProjectionMatrix();
-  const wide=camera.aspect>1.15,endT=ez(clamp01((p-0.965)/0.02));shiftFrame(shift,wide?0.42*endT:0); // make room for the closing panel on wide screens
+  const wide=camera.aspect>1.15,endT=ez(clamp01((p-0.965)/0.02));shiftFrame(shift+(portrait?1.5*endT:0),wide?0.42*endT:0); // make room for the closing panel (beside it on wide screens, above it on phones)
   // overlay
   $('#rv-bar').style.width=(p*100).toFixed(2)+'%';$('#rv-cue').style.opacity=p<0.008?1:0;
   const noteA=1-clamp01(q.inkFade*1.6);$('#rv-north').style.opacity=Math.min(q.extras,noteA);

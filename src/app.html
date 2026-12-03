@@ -766,6 +766,18 @@ function buildObj(def,variant){
   (BUILD[def.s]||BUILD.box)(g,w,d,h,def.id==='ps-set2'?def.col:c,o);return g;
 }
 
+/* ================= LAYOUT DATA (read-only helpers: the Reveal copies them with the builders; nothing here writes) ================= */
+const KEYP='home-planner-v2:';
+function defElev(def){if(def.mount==='ceil')return CEIL-def.d[2]/100;return def.el||0;}
+function sample(){return{v:2,p:P.id,sv:P.sampleVersion||1,items:(P.sample||[]).filter(a=>BYID[a.id]).map(a=>{const x=+wx(a.x).toFixed(3),z=+wz(a.y).toFixed(3);return{id:a.id,x,z,sx:x,sz:z,r:a.r||0,e:a.e!=null?a.e:defElev(BYID[a.id]),vi:a.vi||0,f:a.f||0};}),fin:defaultFin()};}
+// When a home's starting layout is updated, bring the new furniture in while keeping what the person changed:
+// items they added stay, sample items they moved keep their spot, finishes and open doors stay.
+function upgradeLayout(s){const n=sample(),pool=(s.items||[]).filter(i=>!i.u&&i.sx!=null);
+  n.items=n.items.map(it=>{if(it.f)return it;const k=pool.findIndex(p=>p.id===it.id);if(k<0)return it;const p=pool.splice(k,1)[0];
+    return Math.hypot(p.x-p.sx,p.z-p.sz)>0.01?Object.assign({},it,{x:p.x,z:p.z,r:p.r,e:p.e,vi:p.vi}):it;});
+  n.items=n.items.concat((s.items||[]).filter(i=>i.u));if(s.fin)n.fin=s.fin;if(Array.isArray(s.o))n.o=s.o;return n;}
+function savedFor(id){try{const s=JSON.parse(localStorage.getItem(KEYP+id)||'null');return s&&s.v===2?s:null;}catch(_){return null;}}
+
 /* ================= ITEMS ================= */
 let items=[],sel=null,uidN=1,view='3d',grassTex=null;
 function footprint(it){const [w,d]=it.def.d.map(v=>v/100);const a=it.r*Math.PI/180;return{c:[it.x,it.z],ax:[[Math.cos(a),-Math.sin(a)],[Math.sin(a),Math.cos(a)]],h:[w/2,d/2]};}
@@ -790,7 +802,6 @@ function snapWall(it){
   const ds=[[it.z-m[2],'n'],[m[3]-it.z,'s'],[it.x-m[0],'w'],[m[1]-it.x,'e']].sort((a,b)=>a[0]-b[0]);
   const s=ds[0][1];if(s==='n'){it.z=m[2]+d/2;it.r=0;}else if(s==='s'){it.z=m[3]-d/2;it.r=180;}else if(s==='w'){it.x=m[0]+d/2;it.r=90;}else{it.x=m[1]-d/2;it.r=270;}
 }
-function defElev(def){if(def.mount==='ceil')return CEIL-def.d[2]/100;return def.el||0;}
 function makeItem(id,x,z,r,e,vi,ex){
   const def=BYID[id];if(!def)return null;const it=Object.assign({uid:uidN++,id,def,x,z,r:r||0,e:(e==null?defElev(def):e),vi:vi||0},ex||{});
   it.obj=buildObj(def,it.vi);it.obj.userData.uid=it.uid;it.obj.traverse(o=>{o.userData.uid=o.userData.uid||it.uid;});
@@ -904,7 +915,6 @@ function renderList(){
 }
 
 /* ================= SAVE / LOAD (one saved layout per home, in this browser) ================= */
-const KEYP='home-planner-v2:';
 function stateObj(){return{v:2,p:P.id,sv:P.sampleVersion||1,o:opTarget.slice(),items:items.map(i=>Object.assign({id:i.id,x:+i.x.toFixed(3),z:+i.z.toFixed(3),r:Math.round(i.r),e:+i.e.toFixed(3),vi:i.vi},i.u?{u:1}:{},i.sx!=null?{sx:i.sx,sz:i.sz}:{})),fin};}
 function saveNow(){try{localStorage.setItem(KEYP+P.id,JSON.stringify(stateObj()));localStorage.setItem(KEYP+'last',P.id);}catch(_){}}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250);}
@@ -915,14 +925,6 @@ function loadState(s){
   const d=defaultFin();fin=(s.fin&&s.fin.floor)?{floor:Object.assign(d.floor,s.fin.floor),tile:Object.assign(d.tile,s.fin.tile||{}),wall:s.fin.wall||d.wall}:d;
   wallMat.color.set(new THREE.Color(fin.wall).convertSRGBToLinear());buildFloors();buildLabels();renderFin();renderList();
 }
-function sample(){return{v:2,p:P.id,sv:P.sampleVersion||1,items:(P.sample||[]).filter(a=>BYID[a.id]).map(a=>{const x=+wx(a.x).toFixed(3),z=+wz(a.y).toFixed(3);return{id:a.id,x,z,sx:x,sz:z,r:a.r||0,e:a.e!=null?a.e:defElev(BYID[a.id]),vi:a.vi||0,f:a.f||0};}),fin:defaultFin()};}
-// When a home's starting layout is updated, bring the new furniture in while keeping what the person changed:
-// items they added stay, sample items they moved keep their spot, finishes and open doors stay.
-function upgradeLayout(s){const n=sample(),pool=(s.items||[]).filter(i=>!i.u&&i.sx!=null);
-  n.items=n.items.map(it=>{if(it.f)return it;const k=pool.findIndex(p=>p.id===it.id);if(k<0)return it;const p=pool.splice(k,1)[0];
-    return Math.hypot(p.x-p.sx,p.z-p.sz)>0.01?Object.assign({},it,{x:p.x,z:p.z,r:p.r,e:p.e,vi:p.vi}):it;});
-  n.items=n.items.concat((s.items||[]).filter(i=>i.u));if(s.fin)n.fin=s.fin;if(Array.isArray(s.o))n.o=s.o;return n;}
-function savedFor(id){try{const s=JSON.parse(localStorage.getItem(KEYP+id)||'null');return s&&s.v===2?s:null;}catch(_){return null;}}
 function switchHome(id,state){
   const h=HOMES.find(x=>x.id===id)||HOMES[0];if(P&&items)clearTimeout(saveT);
   items.forEach(i=>scene.remove(i.obj));items=[];select(null);

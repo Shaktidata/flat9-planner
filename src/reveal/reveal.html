@@ -303,12 +303,12 @@ buildNotes();if(document.fonts&&document.fonts.ready)document.fonts.ready.then((
 
 /* ================= REVEAL: the walk-through route (from the home's own walls, doors and furniture) ================= */
 // blockers in plan: walls and rails you can't pass, built-ins, shut doors and windows to the floor, and furniture you would walk into
-const BLK=[];
+const EYE=1.55;const BLK=[];
 WALLS.forEach(w=>{if(w.z0)return;if(w.kind==='rail'){BLK.push({x0:wx(w.r[0]),x1:wx(w.r[1]),z0:wz(w.r[3]),z1:wz(w.r[2])});return;}
   wallPieces(w).forEach(b=>{if(b[4]<300&&b[5]>300)BLK.push({x0:wx(b[0]),x1:wx(b[1]),z0:wz(b[3]),z1:wz(b[2])});});});
 OPENINGS.forEach((o,i)=>{if(o.z[0]<300&&Math.abs(opTarget[i])<0.5)BLK.push({x0:wx(o.r[0]),x1:wx(o.r[1]),z0:wz(o.r[3]),z1:wz(o.r[2])});});
 FIXTURES.forEach(f=>{if(!(f.z0>0)&&(f.h||900)>=300)BLK.push({x0:wx(f.r[0]),x1:wx(f.r[1]),z0:wz(f.r[3]),z1:wz(f.r[2])});});
-const FBLK=furn.filter(f=>!f.ceil&&f.box.y1-f.box.y0>0.25&&f.box.y0<1.0).map(f=>({x0:f.box.x0,x1:f.box.x1,z0:f.box.z0,z1:f.box.z1}));
+const FBLK=furn.filter(f=>(!f.ceil&&f.box.y1-f.box.y0>0.25&&f.box.y0<1.0)||(f.ceil&&f.box.y0<EYE+0.45)).map(f=>({x0:f.box.x0,x1:f.box.x1,z0:f.box.z0,z1:f.box.z1})); // and pendants low enough to walk into
 function hit(list,x,z,R){for(const r of list){const cx=Math.max(r.x0,Math.min(x,r.x1)),cz=Math.max(r.z0,Math.min(z,r.z1));if((x-cx)*(x-cx)+(z-cz)*(z-cz)<R*R)return true;}return false;}
 let useF=true;const blocked=(x,z,R)=>hit(BLK,x,z,R)||(useF&&hit(FBLK,x,z,Math.max(0.12,R-0.08)));
 function lineClear(a,b,R){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/0.05));for(let i=1;i<n;i++){const t=i/n;if(blocked(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,R))return false;}return true;}
@@ -346,7 +346,7 @@ function buildRoute(){
       const vx=d[0]-x,vz=d[1]-z,vl=Math.hypot(vx,vz)||1;s.p=[x,z];s.look=[d[0]+vx/vl*2.5,d[1]+vz/vl*2.5];return;}}});
   stops.forEach(s=>{if(s.kind!=='room'||s.p)return;const m=s.r.m,cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]],ds=roomDoors(s.r);let best=null;
     cs.forEach(c=>{const sx=Math.sign((m[0]+m[1])/2-c[0]),sz=Math.sign((m[2]+m[3])/2-c[1]);
-      for(const k of [0.6,0.8,1.0,1.25]){const x=c[0]+sx*k,z=c[1]+sz*k;if(blocked(x,z,0.3))continue;
+      for(const k of [0.65,0.85,1.05,1.3]){const x=c[0]+sx*k,z=c[1]+sz*k;if(blocked(x,z,0.45))continue; // some elbow room, so the view is not pressed against furniture
         const o=[m[0]+m[1]-c[0]-sx*0.5,m[2]+m[3]-c[1]-sz*0.5],depth=Math.hypot(o[0]-x,o[1]-z),nearDoor=ds.some(d=>Math.hypot(d[0]-x,d[1]-z)<2.0)?1.2:0;
         const sc=depth+nearDoor+(s.r.out?0:0.001);if(!best||sc>best.sc)best={sc,p:[x,z],look:o};break;}});
     if(!best){const c=nearestFree((m[0]+m[1])/2,(m[2]+m[3])/2,0.3);best={p:c,look:[c[0]+1,c[1]]};}
@@ -408,7 +408,6 @@ function buildPose(q,now){const drift=REDUCED?0:Math.sin(now/5200)*0.35*(1-q.dol
   const fov=q.dolly>0?L(4,32,q.dolly):L(1.5,4,q.tilt),pitch=q.dolly>0?L(78,38,q.dolly):L(89.9,78,q.tilt),yaw=L(0,-35,q.dolly)+L(0,-20,q.orbit)+drift;
   return orbitPose(fov,frameH*L(1,0.86,q.orbit),yaw,pitch);}
 const HERO=()=>orbitPose(32,frameH*0.86,-55,38);
-const EYE=1.55;
 function walkFov(){const a=camera.aspect||1;return Math.max(46,Math.min(74,2*Math.atan(Math.tan(78*Math.PI/360)/a)*180/Math.PI));}
 
 /* ---------- the walk-through: legs between composed room views, at a steady walking pace, with room to linger ---------- */
@@ -473,7 +472,7 @@ function apply(p,now){
   // furniture: footprints in ink, then volumes rising from the door outward, each lifting briefly and settling back into place
   const n=furn.length||1;
   furn.forEach((f,i)=>{const k=f.order;
-    if(f.ceil){f.obj.scale.y=1;f.meshes.forEach(m=>m.visible=mc>=f.box.y0-0.02);f.g.position.y=f.e;return;} // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
+    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02;f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
     const s=clamp01((q.extrude-(k/n)*0.45)/0.55);f.obj.scale.y=Math.max(0.002,s);f.meshes.forEach(m=>m.visible=s>0.001);
     const u=clamp01((q.lift-(k/n)*0.4)/0.6),bump=u<=0||u>=1?0:Math.pow(Math.sin(Math.PI*u),1.6);f.g.position.y=f.e+0.34*bump;});
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon, opened up inside

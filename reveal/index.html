@@ -811,6 +811,7 @@ staticGroup.children.slice().forEach(o=>{if(o.isMesh&&(o.position.y<0||(o.materi
 wallGroup.traverse(o=>{if(o.isMesh&&o.material===arcMat){o.visible=false;arcs.push(o);}});
 const furn=(saved?saved.items:sampleItems()).filter(o=>BYID[o.id]).map(o=>{const def=BYID[o.id],g=new THREE.Group();const obj=buildObj(def,o.vi||0);g.add(obj);
   g.position.set(o.x,o.e!=null?o.e:defElev(def),o.z);g.rotation.y=(o.r||0)*Math.PI/180;scene.add(g);return{def,g,obj,e:g.position.y,x:o.x,z:o.z,ceil:def.mount==='ceil'};});
+document.title=(P.name||'Home').replace(/Flat\s*0*9\b/,'Flat 09')+' — Architectural Reveal';
 $('#rv-name').textContent=(P.name||'').toUpperCase().replace(/FLAT\s*0*9\b/,'FLAT 09');
 $('#rv-end-h').textContent='Make '+(P.name||'it').replace(/Flat\s*0*9\b/,'Flat 09')+' yours';
 

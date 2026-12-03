@@ -287,7 +287,7 @@ function apply(p,now){
     f.g.visible=f.def.mount!=='ceil';}); // ceiling fittings sit above the cut
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon
   hemi.intensity=L(0,0.95,q.rise)*L(1,0.5,q.warm);fill.intensity=L(0,0.38,q.rise)*L(1,0.3,q.warm);
-  const el=L(64,26,q.warm)*Math.PI/180,az=L(140,212,q.warm)*Math.PI/180;
+  const el=L(64,26,q.warm)*Math.PI/180,az=L(30,-45,q.warm)*Math.PI/180;
   sun.position.set(TGT.x+Math.sin(az)*Math.cos(el)*24,Math.sin(el)*24,TGT.z+Math.cos(az)*Math.cos(el)*24);sun.target.position.copy(TGT);
   sun.intensity=L(0,0.6,q.sun)+L(0,0.75,q.warm);sun.color.set(0xffffff).lerp(new THREE.Color('#ffd6a6'),q.warm);
   catcher.material.opacity=0.16*q.sun*(1-q.sweepFloor*0.9);
@@ -296,7 +296,7 @@ function apply(p,now){
   SWL.value=(q.sweepFloor>0&&q.sweepGlass<1)?1:0;
   // camera
   const drift=REDUCED?0:Math.sin(now/5200)*0.35*(1-q.dolly*0.5);
-  const fov=q.dolly>0?L(4,32,q.dolly):L(1.5,4,q.tilt),pitch=q.dolly>0?L(78,38,q.dolly):L(89.9,78,q.tilt),yaw=L(0,35,q.dolly)+L(0,20,q.orbit)+drift;
+  const fov=q.dolly>0?L(4,32,q.dolly):L(1.5,4,q.tilt),pitch=q.dolly>0?L(78,38,q.dolly):L(89.9,78,q.tilt),yaw=L(0,-35,q.dolly)+L(0,-20,q.orbit)+drift;
   pose(fov,frameH*L(1,0.86,q.orbit),yaw,pitch,TGT.x,TGT.z);
   // overlay
   $('#rv-bar').style.width=(p*100).toFixed(2)+'%';$('#rv-cue').style.opacity=p<0.015?1:0;

@@ -97,7 +97,7 @@ const THEME_KEY='flat9-reveal-theme';let theme='light';
 try{theme=localStorage.getItem(THEME_KEY)||'';}catch(_){theme='';}
 if(theme!=='light'&&theme!=='dark')theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 document.documentElement.setAttribute('data-theme',theme);
-const _home=QS.get('home')||'flat9';
+const DEBUG=QS.has('debug'); // ?debug: review helpers (window.__reveal, ?p=) and notes in the console
 
 /*@@HOMES_CATALOGUE@@*/
 
@@ -122,14 +122,24 @@ let grassTex=null; // declared in the planner's ITEMS section, which the Reveal 
 /*@@BUILDERS@@*/
 
 /* ================= REVEAL: build the home with the planner's own code ================= */
-useProperty(HOMES.find(h=>h.id===_home)||HOMES[0]);
-const KEYP='home-planner-v2:';
-function defElev(def){if(def.mount==='ceil')return CEIL-def.d[2]/100;return def.el||0;}
-function sampleItems(){return (P.sample||[]).filter(a=>BYID[a.id]).map(a=>({id:a.id,x:wx(a.x),z:wz(a.y),r:a.r||0,e:a.e!=null?a.e:defElev(BYID[a.id]),vi:a.vi||0}));}
-// the visitor's own layout and finishes from the planner (same browser), when they match this version of the home
-let saved=null;try{const s=JSON.parse(localStorage.getItem(KEYP+P.id)||'null');if(s&&s.v===2&&(s.sv||1)===(P.sampleVersion||1)&&Array.isArray(s.items))saved=s;}catch(_){}
+// which home: #home=<id>, then ?home=<id>, then the planner's last-used home, then Flat 9 (unknown ids are skipped)
+const homeHash=()=>new URLSearchParams(location.hash.replace(/^#/,'')).get('home');
+const homeOf=id=>id&&HOMES.find(h=>h.id===id);
+let lastHome=null;try{lastHome=localStorage.getItem(KEYP+'last');}catch(_){}
+const homeTries=[['#home',homeHash()],['?home',QS.get('home')],['last used',lastHome],['default','flat9']];
+const homePick=homeTries.find(t=>homeOf(t[1]));
+if(DEBUG)homeTries.forEach(t=>{if(t[1]&&!homeOf(t[1]))console.info('[reveal] ignored '+t[0]+'='+t[1]+' (no such home)');});
+useProperty(homePick?homeOf(homePick[1]):HOMES[0]);
+// a different #home after the page has loaded: build that home instead
+addEventListener('hashchange',()=>{const h=homeOf(homeHash());if(h&&h.id!==P.id)location.reload();});
+// the visitor's own layout from the planner (same browser), brought up to date exactly as the planner does it
+// (upgradeLayout); shown only, never saved: the planner saves the same result the next time it opens
+let layout=savedFor(P.id);
+if(layout&&!Array.isArray(layout.items))layout=null;
+if(layout&&(layout.sv||1)!==(P.sampleVersion||1))layout=upgradeLayout(layout);
+if(!layout)layout=sample();
 const d0=defaultFin();
-fin=saved&&saved.fin&&saved.fin.floor?{floor:Object.assign(d0.floor,saved.fin.floor),tile:Object.assign(d0.tile,saved.fin.tile||{}),wall:saved.fin.wall||d0.wall}:d0;
+fin=layout.fin&&layout.fin.floor?{floor:Object.assign(d0.floor,layout.fin.floor),tile:Object.assign(d0.tile,layout.fin.tile||{}),wall:layout.fin.wall||d0.wall}:d0;
 wallMat.color.set(new THREE.Color(fin.wall).convertSRGBToLinear());
 wallCap=CEIL; // full-height walls: the cut plane decides what shows
 // doors and the sliding doors you walk through stand open, as on a plan; cupboards and windows stay shut
@@ -139,7 +149,7 @@ buildStatic();buildFloors();buildWalls();
 const arcs=[];
 staticGroup.children.slice().forEach(o=>{if(o.isMesh&&(o.position.y<0||(o.material&&o.material.isMeshBasicMaterial)))o.visible=false;});
 wallGroup.traverse(o=>{if(o.isMesh&&o.material===arcMat){o.visible=false;arcs.push(o);}});
-const furn=(saved?saved.items:sampleItems()).filter(o=>BYID[o.id]).map(o=>{const def=BYID[o.id],g=new THREE.Group();const obj=buildObj(def,o.vi||0);g.add(obj);
+const furn=layout.items.filter(o=>o&&BYID[o.id]&&isFinite(o.x)&&isFinite(o.z)).map(o=>{const def=BYID[o.id],g=new THREE.Group();const obj=buildObj(def,o.vi||0);g.add(obj);
   g.position.set(o.x,o.e!=null?o.e:defElev(def),o.z);g.rotation.y=(o.r||0)*Math.PI/180;scene.add(g);return{def,g,obj,e:g.position.y,x:o.x,z:o.z,ceil:def.mount==='ceil'};});
 document.title=(P.name||'Home').replace(/Flat\s*0*9\b/,'Flat 09')+' — Architectural Reveal';
 $('#rv-name').textContent=(P.name||'').toUpperCase().replace(/FLAT\s*0*9\b/,'FLAT 09');
@@ -656,7 +666,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener('resize',resize);resize();
 plan=planWalk();
 target=readScroll();cur=target;
-const urlP=parseFloat(QS.get('p'));
+const urlP=DEBUG?parseFloat(QS.get('p')):NaN;
 if(urlP>=0&&urlP<=1){setTimeout(()=>{scrollToP(urlP,0);target=cur=urlP;},60);} // ?p=0.6 opens the view at 60% (for review)
 // appearance: switching repaints the scene and the notes in place; scroll position, camera and timeline are untouched
 let dirty=true;
@@ -678,7 +688,7 @@ function loop(now){requestAnimationFrame(loop);if(document.hidden)return;if(leni
 MSG.hidden=true;requestAnimationFrame(loop);
 addEventListener('pagehide',e=>{if(!e.persisted){renderer.dispose();}});
 const READY=performance.now()-T0;
-window.__reveal={dbg:{depthAlong,VIEWBLK,BLK,FBLK,interest,sightFree,compose,
+if(DEBUG)window.__reveal={home:()=>P.id,layout:()=>layout,fin:()=>fin,dbg:{depthAlong,VIEWBLK,BLK,FBLK,interest,sightFree,compose,
   shot:(x,z,yawDeg)=>{const y=yawDeg*Math.PI/180;camera.fov=walkFov();camera.position.set(x,EYE,z);camera.lookAt(x+Math.cos(y),EYE-0.02,z+Math.sin(y));camera.near=0.05;camera.far=60;camera.updateProjectionMatrix();shiftFrame(1);ceilings.visible=true;renderer.render(scene,camera);lastP=cur;}},apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,route:()=>route,plan:()=>plan,inkGroup,frame:()=>frameH,
   set:p=>{target=cur=p;},stats:()=>({ready:Math.round(READY),inkSegments,info:{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geom:renderer.info.memory.geometries,tex:renderer.info.memory.textures},
     frames,renders,avgMs:frames?+(ftSum/frames).toFixed(1):0,maxMs:+ftMax.toFixed(1),dpr:renderer.getPixelRatio(),shadow:sun.shadow.mapSize.x}),resetStats:()=>{frames=0;ftSum=0;ftMax=0;lastT=0;}};

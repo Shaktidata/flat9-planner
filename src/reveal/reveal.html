@@ -381,7 +381,8 @@ function interest(r,peek){const pts=[],inR=(x,z)=>inRect(r,x,z,0.35);
   const m=r.m,i=0.3;[[m[0]+i,m[2]+i],[m[0]+i,m[3]-i],[m[1]-i,m[2]+i],[m[1]-i,m[3]-i]].forEach(c=>pts.push({x:c[0],z:c[1],w:peek?0.55:0.15}));
   if(peek)pts.push({x:(m[0]+m[1])/2,z:(m[2]+m[3])/2,w:0.7});
   return pts;}
-const FLOORPTS=new Map();ROOMS.forEach(r=>{const pts=[],add=(rr,w)=>{const m=rr.m;for(let x=m[0]+0.15;x<m[1]-0.1;x+=0.3)for(let z=m[2]+0.15;z<m[3]-0.1;z+=0.3)pts.push([x,z,w]);};
+const UNDER=FIXTURES.map(f=>({x0:wx(f.r[0]),x1:wx(f.r[1]),z0:Math.min(wz(f.r[2]),wz(f.r[3])),z1:Math.max(wz(f.r[2]),wz(f.r[3]))})).concat(furn.filter(f=>!f.ceil&&f.box.y1>1.0).map(f=>f.box));
+const FLOORPTS=new Map();ROOMS.forEach(r=>{const pts=[],add=(rr,w)=>{const m=rr.m;for(let x=m[0]+0.15;x<m[1]-0.1;x+=0.3)for(let z=m[2]+0.15;z<m[3]-0.1;z+=0.3)if(!UNDER.some(u=>x>u.x0&&x<u.x1&&z>u.z0&&z<u.z1))pts.push([x,z,w]);};
   add(r,1);if(r.out)ROOMS.forEach(o=>{if(!o.out&&Math.hypot((o.m[0]+o.m[1])/2-(r.m[0]+r.m[1])/2,(o.m[2]+o.m[3])/2-(r.m[2]+r.m[3])/2)<7)add(o,0.6);});
   const tw=pts.reduce((t,q)=>t+q[2],0)||1;pts.forEach(q=>q[2]*=10/tw);FLOORPTS.set(r,pts);});
 const H_DESIGN=76*Math.PI/180,NRAY=72,RSTEP=2*Math.PI/NRAY,HALF=Math.round(H_DESIGN/2/RSTEP);
@@ -407,10 +408,12 @@ function compose(r,cands,peek){const pts=interest(r,peek);
       const n=2*HALF+1;let it=0;items.forEach(t=>{let o=t.j-k;while(o>NRAY/2)o-=NRAY;while(o<-NRAY/2)o+=NRAY;if(Math.abs(o)<=HALF){const e=Math.abs(o)/HALF;it+=t.v*(1-0.7*e*e);}});
       return it+fl+0.25*sum/n-2.6*near/n;};
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
+    let gx=0,gz=0,gw=0;FLOORPTS.get(r).forEach(q=>{gx+=q[0]*q[2];gz+=q[1]*q[2];gw+=q[2];});const aG=Math.atan2(gz/gw-c[1],gx/gw-c[0]),tol=(peek?15:28)*Math.PI/180;
     let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);
     if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.6:0);}
     if(peek)standB-=Math.abs(c.t+0.2)*0.8; // at the threshold rather than a step back from it
     for(let k=0;k<NRAY;k+=3)for(const sp of (peek?[3,6,9]:[9,12,15,18,21,24]))for(const dirn of [1,-1]){ // pans of 15–45° at a bathroom door, 45–120° in a room
+      if(Math.abs(wrap((k+dirn*sp/2)*RSTEP-aG))>tol)continue;
       const k1=((k+dirn*sp)%NRAY+NRAY)%NRAY,Q0=V[k],Q1=V[k1];let cov=0;items.forEach(t=>{if(inArc(t.j,k-dirn*HALF,k+dirn*(sp+HALF)))cov+=t.v;});
       for(let j=0;j<NRAY;j++)if(M[j]&&inArc(j,k-dirn*HALF,k+dirn*(sp+HALF)))cov+=M[j];
       const S=0.6*cov+Math.min(Q0,Q1)+0.3*(Q0+Q1)+standB-0.004*sp*5;

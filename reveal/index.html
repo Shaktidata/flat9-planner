@@ -1071,8 +1071,11 @@ function compose(r,cands,peek){const pts=interest(r,peek);
     const items=[];pts.forEach(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz);if(d<0.4)return;if(!sightFree(c[0],c[1],q.x,q.z,q.skip))return;
       items.push({j:((Math.atan2(dz,dx)/RSTEP)%NRAY+NRAY)%NRAY,v:q.w*(d<(peek?0.7:1.1)?0.2:d<(peek?1.1:1.7)?0.6:1)});});
     const inArc=(j,from,to)=>{const lo=Math.min(from,to),hi=Math.max(from,to);let x=j;while(x<lo-NRAY/2)x+=NRAY;while(x>hi+NRAY/2)x-=NRAY;return x>=lo&&x<=hi;};
-    const view=k=>{let sum=0,near=0;for(let o=-HALF;o<=HALF;o++){const d=D[((k+o)%NRAY+NRAY)%NRAY];sum+=Math.min(d,6);if(d<(peek?1.4:2.4))near++;}
-      let it=0;items.forEach(t=>{if(inArc(t.j,k-HALF,k+HALF))it+=t.v;});return it+0.35*sum/(2*HALF+1)-2.6*near/(2*HALF+1);};
+    // where each ray lands: inside the room (or, from a terrace or balcony, inside the home) is what we came to show; a view out through a doorway is not
+    const target=(x,z)=>r.out?(inRect(r,x,z,0.3)||indoor(x,z)):inRect(r,x,z,0.3);
+    const IN=new Float32Array(NRAY);for(let j=0;j<NRAY;j++){const d=Math.min(D[j],r.out?6:3.2),x=c[0]+Math.cos(j*RSTEP)*d*0.85,z=c[1]+Math.sin(j*RSTEP)*d*0.85;IN[j]=target(x,z)?1:0;}
+    const view=k=>{let sum=0,near=0,inn=0;for(let o=-HALF;o<=HALF;o++){const jj=((k+o)%NRAY+NRAY)%NRAY,d=D[jj];sum+=Math.min(d,6);if(d<(peek?1.4:2.4))near++;inn+=IN[jj];}
+      const n=2*HALF+1;let it=0;items.forEach(t=>{if(inArc(t.j,k-HALF,k+HALF))it+=t.v;});return it+0.35*sum/n-2.6*near/n+1.6*inn/n;};
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
     let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);
     if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.6:0);}

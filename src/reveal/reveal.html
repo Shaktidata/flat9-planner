@@ -399,8 +399,9 @@ function compose(r,cands,peek){const pts=interest(r,peek);
     // where each ray lands: inside the room (or, from a terrace or balcony, inside the home) is what we came to show; a view out through a doorway is not
     const target=(x,z)=>r.out?(inRect(r,x,z,0.3)||indoor(x,z)):inRect(r,x,z,0.3);
     const IN=new Float32Array(NRAY);for(let j=0;j<NRAY;j++){let k=0;for(const f of [0.45,0.9]){const d=D[j]*f,x=c[0]+Math.cos(j*RSTEP)*d,z=c[1]+Math.sin(j*RSTEP)*d;if(target(x,z))k+=0.5;}IN[j]=k;} // near and far along each ray
-    const view=k=>{let sum=0,near=0,inn=0;for(let o=-HALF;o<=HALF;o++){const jj=((k+o)%NRAY+NRAY)%NRAY,d=D[jj];sum+=Math.min(d,6);if(d<(peek?1.4:2.4))near++;inn+=IN[jj];}
-      const n=2*HALF+1;let it=0;items.forEach(t=>{if(inArc(t.j,k-HALF,k+HALF))it+=t.v;});return it+0.35*sum/n-2.6*near/n+1.6*inn/n;};
+    const view=k=>{let sum=0,near=0,inn=0;for(let o=-HALF;o<=HALF;o++){const jj=((k+o)%NRAY+NRAY)%NRAY,d=D[jj];sum+=Math.min(d,6);if(d<(peek?1.4:(r.out?2.4:2.9)))near++;inn+=IN[jj];}
+      // things near the middle of the frame count fully, things at its edges much less (they are what the frame cuts)
+      const n=2*HALF+1;let it=0;items.forEach(t=>{let o=t.j-k;while(o>NRAY/2)o-=NRAY;while(o<-NRAY/2)o+=NRAY;if(Math.abs(o)<=HALF){const e=Math.abs(o)/HALF;it+=t.v*(1-0.7*e*e);}});return it+0.35*sum/n-2.6*near/n+1.6*inn/n;};
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
     let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);
     if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.6:0);}

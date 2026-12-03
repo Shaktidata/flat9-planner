@@ -1127,6 +1127,14 @@ function compose(r,cands,peek){const pts=interest(r,peek);
   if(doors.length){const d=doors.reduce((b_,x)=>Math.hypot(x[0]-best.p[0],x[1]-best.p[1])<Math.hypot(b_[0]-best.p[0],b_[1]-best.p[1])?x:b_,doors[0]),hin=Math.atan2(best.p[1]-d[1],best.p[0]-d[0]);
     if(Math.abs(wrap(best.a1-hin))<Math.abs(wrap(best.a0-hin))){const t=best.a0;best.a0=best.a1;best.a1=t;const q=best.q0;best.q0=best.q1;best.q1=q;}}
   return best;}
+// Hand-picked room views where the automatic composition falls short (chosen by eye with ?debug and dbg.shot).
+// p: where the camera stands (world metres, as reported by ?debug); a: the pan, from and to (degrees; 0 = +x, 90 = +z).
+// A view that no longer fits the room (moved walls or furniture in the way) is ignored and the automatic one is used.
+const VIEWS={
+  flat9:{bed2:{p:[-0.65,-0.05],a:[122,160]},      // bed and headboard, then the window
+         terrace:{p:[-3.75,6.25],a:[-50,-8]},      // terrace chair, then through the glass into the living room
+         balcony:{p:[-0.75,-7.35],a:[175,130]}},   // along the balcony, then back into the master bedroom
+  unit10:{kitchen:{p:[-1.54,-4.03],a:[60,85]}}};   // counter and window, then down the galley to the living room
 function buildRoute(){
   if(!door)return null;const R=0.26;
   const dc=[ORIGIN.x,ORIGIN.z],hz=isHoriz(door.wall.r),nrm=hz?[0,1]:[1,0];
@@ -1148,7 +1156,11 @@ function buildRoute(){
     return out;};
   if(!B0||stops.some(s=>!candsFor(s).length)){useF=false;B0=bfs(inside,0.22);}
   const ok=[];
-  stops.forEach(s=>{const cs=candsFor(s);if(!cs.length)return;const c=compose(s.r,cs,s.kind==='peek');if(!c)return;s.p=c.p;s.a0=c.a0;s.a1=c.a1;s.q=[c.q0,c.q1,c.sc];ok.push(s);});
+  stops.forEach(s=>{
+    // a hand-picked view for this room (VIEWS), used only while it is still a free, reachable spot inside the room
+    const v=(VIEWS[P.id]||{})[s.r.id];
+    if(v&&inRect(s.r,v.p[0],v.p[1],0)&&!blocked(v.p[0],v.p[1],0.2)&&B0&&B0.dist(v.p)<Infinity){s.p=v.p.slice();s.a0=v.a[0]*Math.PI/180;s.a1=v.a[1]*Math.PI/180;s.q=null;ok.push(s);return;}
+    const cs=candsFor(s);if(!cs.length)return;const c=compose(s.r,cs,s.kind==='peek');if(!c)return;s.p=c.p;s.a0=c.a0;s.a1=c.a1;s.q=[c.q0,c.q1,c.sc];ok.push(s);});
   if(!ok.length)return null;
   const firstI=ok.reduce((bi,s,i)=>s.kind==='room'&&B0.dist(s.p)<B0.dist(ok[bi].p)?i:bi,Math.max(0,ok.findIndex(s=>s.kind==='room')));
   const B=ok.map(s=>bfs(s.p,useF?R:0.22)),D=(i,j)=>B[i].dist(ok[j].p);

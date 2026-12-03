@@ -904,6 +904,10 @@ const _m=new THREE.Matrix4(),_p=new V3(),_q=new V3(),_bb=new THREE.Box3();
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5;};
 // full-height wall pieces, used to open up the lines where walls meet (as on a real drawing)
 const wallBoxes=[];wallGroup.children.forEach(c=>{if(c.isMesh&&c.userData.opIdx==null&&c.visible){const b=new THREE.Box3().setFromObject(c);if(b.min.y<0.3&&b.max.y>2.0)wallBoxes.push({b,o:c});}});
+// open door leaves stand in the room like thin walls: the camera should not end up staring at one
+const LEAVES=[];wallGroup.children.forEach(c=>{const o=c.userData.opIdx!=null?OPENINGS[c.userData.opIdx]:null;if(!o||o.type!=='door'||o.cab)return;
+  c.traverse(m=>{if(!m.isMesh||!m.visible)return;const b=new THREE.Box3().setFromObject(m),sx=b.max.x-b.min.x,sz=b.max.z-b.min.z;
+    if(b.max.y-b.min.y>1.5&&Math.min(sx,sz)<0.12&&Math.max(sx,sz)>0.5)LEAVES.push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z});});});
 // the parts of a level, axis-aligned segment that are not hidden inside another wall
 function openJoins(ax,az,bx,bz,self){
   let parts=[[0,1]];const hzS=Math.abs(az-bz)<1e-4,vtS=Math.abs(ax-bx)<1e-4;if(!hzS&&!vtS)return parts;
@@ -1043,6 +1047,7 @@ const VIEWBLK=[];
 WALLS.forEach(w=>{if(w.z0||w.kind==='rail')return;wallPieces(w).forEach(b=>{if(b[4]<EYE*1000&&b[5]>EYE*1000)VIEWBLK.push({x0:wx(b[0]),x1:wx(b[1]),z0:Math.min(wz(b[2]),wz(b[3])),z1:Math.max(wz(b[2]),wz(b[3]))});});});
 FIXTURES.forEach(f=>{const z0=(f.z0||0)/1000,h=(f.h||900)/1000;if(z0<EYE&&z0+h>EYE)VIEWBLK.push({x0:wx(f.r[0]),x1:wx(f.r[1]),z0:Math.min(wz(f.r[2]),wz(f.r[3])),z1:Math.max(wz(f.r[2]),wz(f.r[3]))});});
 furn.forEach(f=>{if(!f.ceil&&f.box.y0<EYE&&f.box.y1>EYE){f.vb={x0:f.box.x0,x1:f.box.x1,z0:f.box.z0,z1:f.box.z1};VIEWBLK.push(f.vb);}});
+LEAVES.forEach(l=>VIEWBLK.push({x0:l.x0-0.02,x1:l.x1+0.02,z0:l.z0-0.02,z1:l.z1+0.02}));
 function sightFree(ax,az,bx,bz,skip){const d=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.ceil(d/0.06));
   for(let i=2;i<n-2;i++){const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;for(const r of VIEWBLK){if(r!==skip&&x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)return false;}}return true;}
 function depthAlong(x,z,a){const c=Math.cos(a),s=Math.sin(a);let d=0.15;while(d<9){const px=x+c*d,pz=z+s*d;for(const r of VIEWBLK)if(px>r.x0&&px<r.x1&&pz>r.z0&&pz<r.z1)return d;d+=0.08;}return 9;}
@@ -1073,7 +1078,7 @@ function compose(r,cands,peek){const pts=interest(r,peek);
     const inArc=(j,from,to)=>{const lo=Math.min(from,to),hi=Math.max(from,to);let x=j;while(x<lo-NRAY/2)x+=NRAY;while(x>hi+NRAY/2)x-=NRAY;return x>=lo&&x<=hi;};
     // where each ray lands: inside the room (or, from a terrace or balcony, inside the home) is what we came to show; a view out through a doorway is not
     const target=(x,z)=>r.out?(inRect(r,x,z,0.3)||indoor(x,z)):inRect(r,x,z,0.3);
-    const IN=new Float32Array(NRAY);for(let j=0;j<NRAY;j++){const d=Math.min(D[j],r.out?6:3.2),x=c[0]+Math.cos(j*RSTEP)*d*0.85,z=c[1]+Math.sin(j*RSTEP)*d*0.85;IN[j]=target(x,z)?1:0;}
+    const IN=new Float32Array(NRAY);for(let j=0;j<NRAY;j++){let k=0;for(const f of [0.45,0.9]){const d=D[j]*f,x=c[0]+Math.cos(j*RSTEP)*d,z=c[1]+Math.sin(j*RSTEP)*d;if(target(x,z))k+=0.5;}IN[j]=k;} // near and far along each ray
     const view=k=>{let sum=0,near=0,inn=0;for(let o=-HALF;o<=HALF;o++){const jj=((k+o)%NRAY+NRAY)%NRAY,d=D[jj];sum+=Math.min(d,6);if(d<(peek?1.4:2.4))near++;inn+=IN[jj];}
       const n=2*HALF+1;let it=0;items.forEach(t=>{if(inArc(t.j,k-HALF,k+HALF))it+=t.v;});return it+0.35*sum/n-2.6*near/n+1.6*inn/n;};
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);

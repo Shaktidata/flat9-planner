@@ -1053,7 +1053,7 @@ function interest(r,peek){const pts=[],inR=(x,z)=>inRect(r,x,z,0.35);
   FIXTURES.forEach(fx=>{const x0=wx(fx.r[0]),x1=wx(fx.r[1]),z0=Math.min(wz(fx.r[2]),wz(fx.r[3])),z1=Math.max(wz(fx.r[2]),wz(fx.r[3])),lx=x1-x0>z1-z0,L_=Math.max(x1-x0,z1-z0),n=Math.max(1,Math.round(L_/0.8));
     for(let k=0;k<n;k++){const t=(k+0.5)/n,x=lx?x0+(x1-x0)*t:(x0+x1)/2,z=lx?(z0+z1)/2:z0+(z1-z0)*t;if(inR(x,z))pts.push({x,z,w:0.5});}});
   OPENINGS.forEach(o=>{if(o.cab)return;const x=wx((o.r[0]+o.r[1])/2),z=wz((o.r[2]+o.r[3])/2);if(!inR(x,z))return;pts.push({x,z,w:o.type==='door'?0.3:/^slide/.test(o.type)?0.9:0.75});});
-  const m=r.m,i=0.3;[[m[0]+i,m[2]+i],[m[0]+i,m[3]-i],[m[1]-i,m[2]+i],[m[1]-i,m[3]-i]].forEach(c=>pts.push({x:c[0],z:c[1],w:peek?0.55:0.25}));
+  const m=r.m,i=0.3;[[m[0]+i,m[2]+i],[m[0]+i,m[3]-i],[m[1]-i,m[2]+i],[m[1]-i,m[3]-i]].forEach(c=>pts.push({x:c[0],z:c[1],w:peek?0.55:0.15}));
   if(peek)pts.push({x:(m[0]+m[1])/2,z:(m[2]+m[3])/2,w:0.7});
   return pts;}
 const H_DESIGN=76*Math.PI/180,DIRS=24,STEP=2*Math.PI/DIRS;
@@ -1062,13 +1062,15 @@ function compose(r,cands,peek){const pts=interest(r,peek),H=H_DESIGN;let best=nu
   for(const c of cands){
     const info=pts.map(q=>{const dx=q.x-c[0],dz=q.z-c[1],d=Math.hypot(dx,dz),near=peek?0.7:1.1,mid=peek?1.1:1.7;
       const df=d<near?0.15:d<mid?0.6:d>7?0.8:1;return{ang:Math.atan2(dz,dx),v:d>0.25&&sightFree(c[0],c[1],q.x,q.z,q.skip)?q.w*df:0};});
+    // a view is worth more when it holds things worth seeing and opens up: an average depth across the frame, and no wall right in front
     const views=[];for(let k=0;k<DIRS;k++){const a=k*STEP;let s=0;info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-a))<H/2)s+=t.v;});
-      const dc=depthAlong(c[0],c[1],a);views.push(s+0.18*Math.min(dc,6)-(dc<1.8?(1.8-dc)*1.4:0));}
+      let dm=0;for(const o of [-0.4,-0.2,0,0.2,0.4])dm+=Math.min(depthAlong(c[0],c[1],a+o*H),7)/5;const dc=depthAlong(c[0],c[1],a);
+      views.push(s+0.3*dm-(dc<2.4?(2.4-dc)*2.2:0));}
     const clr=clearance(c[0],c[1]);
     for(let k=0;k<DIRS;k++)for(const span of (peek?[2,3,4]:[4,6,8,10,12]))for(const dirn of [1,-1]){ // pans of 60–180° in rooms, 30–60° at a bathroom door
       const a0=k*STEP,a1=a0+dirn*span*STEP,mid=(a0+a1)/2,half=span*STEP/2+H/2;let cov=0;
       info.forEach(t=>{if(t.v&&Math.abs(wrap(t.ang-mid))<half)cov+=t.v;});
-      const k1=((k+dirn*span)%DIRS+DIRS)%DIRS,sc=cov+0.35*views[k]+0.6*views[k1]+0.25*Math.min(clr,1)-0.025*span;
+      const k1=((k+dirn*span)%DIRS+DIRS)%DIRS,vs=views[k],ve=views[k1],sc=cov+0.6*Math.min(vs,ve)+0.3*(vs+ve)+0.25*Math.min(clr,1)-0.012*span; // both the opening and the closing view must be good
       if(!best||sc>best.sc)best={sc,p:c,a0,a1};}}
   return best;}
 function buildRoute(){

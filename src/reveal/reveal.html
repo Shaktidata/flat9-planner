@@ -1,0 +1,335 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* FLAT 09 — Architectural Reveal (prototype, round 1: chapters 01–04) */
+:root{color-scheme:light;--paper:#f4efe6;--ink:#2a2723;--pen:#c8742b;--muted:#7b7368;--rule:rgba(42,39,35,.28)}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+#rv-view{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y}
+.rv-track{height:1500vh}
+.rv-ui{position:fixed;inset:0;pointer-events:none;z-index:2}
+.rv-chap{position:absolute;left:28px;top:24px;max-width:360px;transition:opacity .45s ease,transform .45s ease}
+.rv-chap.out{opacity:0;transform:translateY(6px)}
+.rv-kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.rv-chap h1{font:500 clamp(24px,3.2vw,34px)/1.08 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin:6px 0 6px}
+.rv-chap p{margin:0;color:var(--muted);font-size:12.5px;max-width:300px}
+.rv-title{position:absolute;right:28px;bottom:26px;border-top:1px solid var(--ink);padding-top:8px;min-width:150px;text-align:right}
+.rv-title b{display:block;font:600 30px/1 "Fraunces",Georgia,serif;letter-spacing:.06em}
+.rv-north{position:absolute;left:28px;bottom:26px;display:flex;align-items:flex-end;gap:22px;transition:opacity .4s}
+.rv-scale{font-size:10.5px;color:var(--muted)}
+.rv-scale i{display:block;height:5px;border:1px solid var(--ink);border-top:0;margin-bottom:4px}
+.rv-ctl{position:absolute;right:28px;top:24px;display:flex;gap:8px;pointer-events:auto;transition:opacity .4s}
+.rv-ctl button{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer}
+.rv-ctl button:hover{border-color:var(--ink)}
+.rv-ctl button:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.rv-bar{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--pen)}
+.rv-cue{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);transition:opacity .4s}
+.rv-cue::after{content:"";display:block;width:1px;height:24px;margin:8px auto 0;background:var(--muted);animation:rvcue 1.8s ease-in-out infinite}
+@keyframes rvcue{0%,100%{transform:scaleY(.4);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+.rv-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}
+@media (max-width:640px){.rv-chap{left:16px;top:16px;max-width:calc(100% - 120px)}.rv-chap p{display:none}.rv-title{right:16px;bottom:18px;min-width:0}.rv-title b{font-size:22px}
+  .rv-north{left:16px;bottom:18px;gap:12px}.rv-ctl{right:16px;top:16px}.rv-ctl button{padding:5px 9px}}
+@media (prefers-reduced-motion: reduce){.rv-cue::after{animation:none}.rv-chap{transition:none}}
+</style>
+<canvas id="rv-view" aria-label="FLAT 09 drawn as an architectural plan that becomes a 3D apartment as you scroll"></canvas>
+<div class="rv-track" id="rv-track"></div>
+<div class="rv-ui" id="loading">
+  <div class="rv-msg" id="rv-msg">Preparing the drawing…</div>
+  <div class="rv-chap" id="rv-chap"><div class="rv-kick" id="rv-kick"></div><h1 id="rv-h"></h1><p id="rv-p"></p></div>
+  <div class="rv-ctl" id="rv-ctl"><button id="rv-play" type="button">Play</button><button id="rv-restart" type="button">Restart</button></div>
+  <div class="rv-north" id="rv-north">
+    <svg width="22" height="40" viewBox="0 0 22 40" aria-label="North"><path d="M11 2 L18 26 L11 21 L4 26 Z" fill="none" stroke="#2a2723" stroke-width="1.1"/><path d="M11 2 L11 21 L4 26 Z" fill="#2a2723"/><text x="11" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#2a2723">N</text></svg>
+    <div class="rv-scale"><i id="rv-scalebar" style="width:80px"></i>0 &nbsp;·&nbsp; 5 m</div>
+  </div>
+  <div class="rv-title" id="rv-title"><b>FLAT 09</b></div>
+  <div class="rv-cue" id="rv-cue">Scroll to draw</div>
+  <div class="rv-bar" id="rv-bar"></div>
+</div>
+<!--PROPERTIES-->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+function toast(){}
+const MSG=$('#rv-msg');
+if(!window.THREE){MSG.textContent='The 3D library could not load. Check your connection and reload the page.';return;}
+const _home=(new URLSearchParams(location.search).get('home'))||'flat9';
+
+/*@@HOMES_CATALOGUE@@*/
+
+/* ================= REVEAL: three.js setup ================= */
+const canvas=$('#rv-view');
+const COARSE=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<600;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setClearColor(0x000000,0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,COARSE?1.5:2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.localClippingEnabled=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(1.5,1,1,2000);
+const hemi=new THREE.HemisphereLight(0xffffff,0xe6dccb,0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,0);sun.castShadow=true;
+sun.shadow.mapSize.set(COARSE?1024:2048,COARSE?1024:2048);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:60});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xffffff,0);fill.position.set(-6,12,9);scene.add(fill);
+
+/*@@BUILDERS@@*/
+
+/* ================= REVEAL: build the home with the planner's own code ================= */
+useProperty(HOMES.find(h=>h.id===_home)||HOMES[0]);
+const KEYP='home-planner-v2:';
+function defElev(def){if(def.mount==='ceil')return CEIL-def.d[2]/100;return def.el||0;}
+function sampleItems(){return (P.sample||[]).filter(a=>BYID[a.id]).map(a=>({id:a.id,x:wx(a.x),z:wz(a.y),r:a.r||0,e:a.e!=null?a.e:defElev(BYID[a.id]),vi:a.vi||0}));}
+// the visitor's own layout and finishes from the planner (same browser), when they match this version of the home
+let saved=null;try{const s=JSON.parse(localStorage.getItem(KEYP+P.id)||'null');if(s&&s.v===2&&(s.sv||1)===(P.sampleVersion||1)&&Array.isArray(s.items))saved=s;}catch(_){}
+const d0=defaultFin();
+fin=saved&&saved.fin&&saved.fin.floor?{floor:Object.assign(d0.floor,saved.fin.floor),tile:Object.assign(d0.tile,saved.fin.tile||{}),wall:saved.fin.wall||d0.wall}:d0;
+wallMat.color.set(new THREE.Color(fin.wall).convertSRGBToLinear());
+wallCap=CEIL; // full-height walls: the cut plane decides what shows
+opTarget=defaultOps();opCur=opTarget.slice(); // doors open, as drawn on a plan
+buildStatic();buildFloors();buildWalls();
+// what the Reveal does not use: slabs under the floor, compass words, door-swing ring meshes (redrawn in ink)
+const arcs=[];
+staticGroup.children.slice().forEach(o=>{if(o.isMesh&&(o.position.y<0||(o.material&&o.material.isMeshBasicMaterial)))o.visible=false;});
+wallGroup.traverse(o=>{if(o.isMesh&&o.material===arcMat){o.visible=false;arcs.push(o);}});
+const furn=(saved?saved.items:sampleItems()).filter(o=>BYID[o.id]).map(o=>{const def=BYID[o.id],g=new THREE.Group();const obj=buildObj(def,o.vi||0);g.add(obj);
+  g.position.set(o.x,o.e!=null?o.e:defElev(def),o.z);g.rotation.y=(o.r||0)*Math.PI/180;scene.add(g);return{def,g,obj,e:g.position.y,x:o.x,z:o.z};});
+
+/* ================= REVEAL: shared values every shader reads ================= */
+const V3=THREE.Vector3;
+let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;WALLS.forEach(w=>{bx0=Math.min(bx0,wx(w.r[0]));bx1=Math.max(bx1,wx(w.r[1]));bz0=Math.min(bz0,wz(w.r[3]));bz1=Math.max(bz1,wz(w.r[2]));});
+const door=OPENINGS.find(o=>o.type==='door'&&!o.cab&&(o.entry||/main door|entry/i.test(o.label||'')))||OPENINGS[0];
+const ORIGIN=door?new V3(wx((door.r[0]+door.r[1])/2),0,wz((door.r[2]+door.r[3])/2)):new V3(0,0,0);
+const MAXR=Math.max(...[[bx0,bz0],[bx0,bz1],[bx1,bz0],[bx1,bz1]].map(c=>Math.hypot(c[0]-ORIGIN.x,c[1]-ORIGIN.z)))+1.5;
+const srgb=h=>new THREE.Color(h); // shader colours below are written straight to the screen (sRGB)
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const U={res:{value:new THREE.Vector2(1,1)},cut:{value:1.2},origin:{value:ORIGIN},soft:{value:0.7},
+  ink:{value:srgb('#2a2723')},pen:{value:srgb('#c8742b')},penL:{value:lin('#c8742b')},card:{value:lin('#f1ede5')}};
+const meshPlane=new THREE.Plane(new V3(0,-1,0),0.0005); // keeps what is below the cut height
+const SW={floor:{value:-1},wall:{value:-1},furn:{value:-1},glass:{value:-1}},SWL={value:0};
+
+/* ---------- paper: faint 1 m grid, stronger every 5 m, with grain (drawn over the CSS paper colour) ---------- */
+const paper=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShaderMaterial({transparent:true,depthWrite:false,extensions:{derivatives:true},
+  uniforms:{uGrid:{value:1},uInk:U.ink},
+  vertexShader:'varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.0);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform float uGrid;uniform vec3 uInk;varying vec2 vP;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+   'float gl(vec2 p,float s){vec2 g=abs(fract(p/s-0.5)-0.5)/fwidth(p/s);return 1.0-min(min(g.x,g.y),1.0);}'+
+   'void main(){float a=gl(vP,1.0)*0.055+gl(vP,5.0)*0.07;float fade=1.0-smoothstep(14.0,30.0,length(vP));float n=(h(floor(gl_FragCoord.xy))-0.5)*0.035;gl_FragColor=vec4(uInk,(a*fade)*uGrid+max(n,0.0)*uGrid);}'}));
+paper.rotation.x=-Math.PI/2;paper.position.y=-0.004;paper.renderOrder=-2;scene.add(paper);
+const catcher=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.16}));catcher.rotation.x=-Math.PI/2;catcher.position.y=0.0012;catcher.receiveShadow=true;scene.add(catcher);
+
+/* ---------- materials: paper-white card until the sweep reaches them, then the real finish ---------- */
+function patch(m,cat,clip){
+  const c=m.clone();c.polygonOffset=true;c.polygonOffsetFactor=1;c.polygonOffsetUnits=1;
+  if(clip){c.clippingPlanes=[meshPlane];c.clipShadows=true;c.side=THREE.DoubleSide;}
+  c.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uSweep:SW[cat],uSweepLine:SWL,uOrigin:U.origin,uCard:U.card,uPen:U.pen,uFloorMode:{value:cat==='floor'?1:0}});
+    sh.vertexShader='varying vec3 vRW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader='uniform float uSweep;uniform float uSweepLine;uniform vec3 uOrigin;uniform vec3 uCard;uniform vec3 uPen;uniform float uFloorMode;varying vec3 vRW;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>','#include <map_fragment>\nfloat rvD=length(vRW.xz-uOrigin.xz);float rvReal=step(rvD,uSweep);\nif(uFloorMode>0.5&&rvReal<0.5)discard;\ndiffuseColor.rgb=mix(uCard,diffuseColor.rgb,rvReal);diffuseColor.a=mix(min(diffuseColor.a,0.55),diffuseColor.a,rvReal);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(0.92,roughnessFactor,rvReal);')
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(0.0,metalnessFactor,rvReal);')
+      .replace('#include <dithering_fragment>','float rvE=(1.0-smoothstep(0.0,0.05,abs(rvD-uSweep)))*uSweepLine;gl_FragColor.rgb=mix(gl_FragColor.rgb,uPen,rvE*0.9);\n#include <dithering_fragment>');};
+  c.customProgramCacheKey=()=>'rv-'+cat+(clip?'-c':'');return c;}
+function patchTree(root,catOf,clip){const cache=new Map();root.traverse(o=>{if(!o.isMesh||!o.material||o.material.isShaderMaterial||o.material.isMeshBasicMaterial)return;
+  const cat=catOf(o),k=o.material.uuid+cat;if(!cache.has(k))cache.set(k,patch(o.material,cat,clip));o.material=cache.get(k);});}
+const isGlass=o=>o.material===glassMat||o.material===louvMat||(o.material.transparent&&o.material.opacity<0.9);
+patchTree(wallGroup,o=>isGlass(o)?'glass':'wall',true);
+patchTree(staticGroup,()=>'wall',true);
+Object.values(floorMeshes).forEach(list=>list.forEach(m=>{m.material=patch(m.material,'floor',false);}));
+furn.forEach(f=>patchTree(f.obj,o=>isGlass(o)?'glass':'furn',false));
+
+/* ================= REVEAL: the ink (thick screen-space lines drawn from the same meshes) ================= */
+const INK_VS=`attribute vec3 iA;attribute vec3 iB;attribute float iMin;uniform vec2 uRes;uniform float uWidth;uniform float uCut;uniform float uClamp;varying vec3 vW;
+void main(){vec3 a=iA,b=iB;if(uClamp>0.5){if(iMin>uCut+0.001){b=a;}a.y=min(a.y,uCut);b.y=min(b.y,uCut);}
+ vec4 wa=modelMatrix*vec4(a,1.0),wb=modelMatrix*vec4(b,1.0);vW=mix(wa.xyz,wb.xyz,position.x);
+ vec4 ca=projectionMatrix*viewMatrix*wa,cb=projectionMatrix*viewMatrix*wb;
+ vec2 sa=ca.xy/ca.w*uRes*0.5,sb=cb.xy/cb.w*uRes*0.5,d=sb-sa;float L=length(d);
+ if(L<0.6||ca.w<=0.0||cb.w<=0.0){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
+ vec2 dir=d/L,n=vec2(-dir.y,dir.x);vec4 c=mix(ca,cb,position.x);
+ vec2 off=n*position.y*uWidth*0.5+dir*(position.x*2.0-1.0)*uWidth*0.5;c.xy+=off/(uRes*0.5)*c.w;gl_Position=c;}`;
+const INK_FS=`uniform vec3 uInk;uniform vec3 uPen;uniform vec3 uOrigin;uniform float uDraw;uniform float uSoft;uniform float uAlpha;varying vec3 vW;
+void main(){float k=uDraw-length(vW.xz-uOrigin.xz);if(k<0.0||uAlpha<0.003)discard;gl_FragColor=vec4(mix(uPen,uInk,smoothstep(0.0,uSoft,k)),uAlpha);}`;
+const quad=new Float32Array([0,-1,0, 1,-1,0, 1,1,0, 0,1,0]);
+function inkClass(width,clamp){return{width:{value:width},draw:{value:0},alpha:{value:1},clamp:{value:clamp?1:0}};}
+const IC={wall:inkClass(2.4,true),open:inkClass(1.3,true),fix:inkClass(1.15,true),furn:inkClass(0.9,false),dim:inkClass(0.8,false)};
+const inkMats={};
+function inkMat(cls){if(inkMats[cls])return inkMats[cls];const c=IC[cls];
+  return inkMats[cls]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    uniforms:{uRes:U.res,uCut:U.cut,uOrigin:U.origin,uInk:U.ink,uPen:U.pen,uSoft:U.soft,uWidth:c.width,uDraw:c.draw,uAlpha:c.alpha,uClamp:c.clamp},vertexShader:INK_VS,fragmentShader:INK_FS});}
+function inkObject(segs,cls){ // segs: [ax,ay,az,bx,by,bz,minY, …]
+  const n=segs.length/7;if(!n)return null;const g=new THREE.InstancedBufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(quad,3));g.setIndex([0,1,2,0,2,3]);
+  const A=new Float32Array(n*3),B=new Float32Array(n*3),M=new Float32Array(n);
+  for(let i=0;i<n;i++){A.set(segs.slice(i*7,i*7+3),i*3);B.set(segs.slice(i*7+3,i*7+6),i*3);M[i]=segs[i*7+6];}
+  g.setAttribute('iA',new THREE.InstancedBufferAttribute(A,3));g.setAttribute('iB',new THREE.InstancedBufferAttribute(B,3));g.setAttribute('iMin',new THREE.InstancedBufferAttribute(M,1));
+  g.instanceCount=n;const o=new THREE.Mesh(g,inkMat(cls));o.frustumCulled=false;o.renderOrder=3;return o;}
+const _m=new THREE.Matrix4(),_p=new V3(),_q=new V3(),_bb=new THREE.Box3();
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5;};
+// edges of a mesh in the space of `base` (world when base is null); walls get crossed corners and a slight hand wobble
+function edgesOf(mesh,base,out,hand){
+  const eg=new THREE.EdgesGeometry(mesh.geometry,20),pos=eg.attributes.position;
+  _m.copy(mesh.matrixWorld);if(base)_m.premultiply(new THREE.Matrix4().copy(base.matrixWorld).invert());
+  _bb.setFromObject(mesh);const minY=_bb.min.y;
+  for(let i=0;i<pos.count;i+=2){_p.fromBufferAttribute(pos,i).applyMatrix4(_m);_q.fromBufferAttribute(pos,i+1).applyMatrix4(_m);
+    if(hand){const dx=_q.x-_p.x,dz=_q.z-_p.z,L=Math.hypot(dx,dz);
+      if(L>0.05&&Math.abs(_q.y-_p.y)<1e-4){const ux=dx/L,uz=dz/L,ov=0.035;_p.x-=ux*ov;_p.z-=uz*ov;_q.x+=ux*ov;_q.z+=uz*ov;
+        const parts=Math.max(1,Math.round(L/1.1));let px=_p.x,pz=_p.z;for(let k=1;k<=parts;k++){const t=k/parts,j=k<parts?rnd()*0.012:0;
+          const nx=_p.x+(_q.x-_p.x)*t-uz*j,nz=_p.z+(_q.z-_p.z)*t+ux*j;out.push(px,_p.y,pz,nx,_q.y,nz,minY);px=nx;pz=nz;}continue;}}
+    out.push(_p.x,_p.y,_p.z,_q.x,_q.y,_q.z,minY);}
+  eg.dispose();}
+scene.updateMatrixWorld(true);
+const inkGroup=new THREE.Group();scene.add(inkGroup);
+{const W=[],O=[],F=[];
+  wallGroup.children.forEach(c=>{if(c.isMesh&&c.userData.opIdx==null&&c.visible)edgesOf(c,null,W,true);
+    else c.traverse(o=>{if(o.isMesh&&o.visible)edgesOf(o,null,O,false);});});
+  arcs.forEach(a=>edgesOf(a,null,O,false));
+  staticGroup.children.forEach(c=>{if(c.isMesh&&c.visible)edgesOf(c,null,F,false);});
+  [[W,'wall'],[O,'open'],[F,'fix']].forEach(([s,cls])=>{const o=inkObject(s,cls);if(o)inkGroup.add(o);});}
+furn.forEach(f=>{f.meshes=[];f.obj.traverse(o=>{if(o.isMesh){f.meshes.push(o);o.castShadow=true;}});
+  const s=[];f.meshes.forEach(o=>{if(o.visible)edgesOf(o,f.obj,s,false);});f.ink=inkObject(s,'furn');if(f.ink)f.obj.add(f.ink);});
+
+/* ---------- poché: the dark fill on top of every wall that the cut passes through ---------- */
+const POCHE_VS=`attribute vec2 aR;uniform float uCut;varying float vOn;varying vec3 vW;
+void main(){vOn=(aR.x<uCut-0.001&&aR.y>uCut+0.001)?1.0:0.0;vec4 w=modelMatrix*vec4(position.x,uCut+0.003,position.z,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const POCHE_FS=`uniform vec3 uInk;uniform vec3 uOrigin;uniform float uDraw;uniform float uAlpha;varying float vOn;varying vec3 vW;
+void main(){if(vOn<0.5||length(vW.xz-uOrigin.xz)>uDraw)discard;gl_FragColor=vec4(uInk*1.18,uAlpha);}`;
+const PO={draw:{value:0},alpha:{value:0}};
+{const P3=[],R=[],I=[];let n=0;
+  wallGroup.children.forEach(c=>{if(!c.isMesh||c.userData.opIdx!=null||!c.visible)return;_bb.setFromObject(c);
+    [[_bb.min.x,_bb.min.z],[_bb.max.x,_bb.min.z],[_bb.max.x,_bb.max.z],[_bb.min.x,_bb.max.z]].forEach(p=>{P3.push(p[0],0,p[1]);R.push(_bb.min.y,_bb.max.y);});
+    I.push(n,n+2,n+1,n,n+3,n+2);n+=4;});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P3,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(R,2));g.setIndex(I);
+  const pm=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uCut:U.cut,uInk:U.ink,uOrigin:U.origin,uDraw:PO.draw,uAlpha:PO.alpha},vertexShader:POCHE_VS,fragmentShader:POCHE_FS}));
+  pm.frustumCulled=false;pm.renderOrder=2;scene.add(pm);}
+
+/* ---------- annotations: room names with imperial and metric sizes, overall dimension chains ---------- */
+const ftin=m=>{let i=Math.round(m/0.0254),f=Math.floor(i/12);i-=f*12;return f+'′'+(i?' '+i+'″':'');};
+function textPlane(lines,wM,big){const cv=document.createElement('canvas');cv.width=1024;cv.height=big?256:128;const g=cv.getContext('2d');g.textAlign='center';g.fillStyle='#2a2723';
+  if(big){g.font='600 74px Fraunces, Georgia, serif';try{g.letterSpacing='10px';}catch(_){}g.fillText(lines[0],512,108);try{g.letterSpacing='0px';}catch(_){}
+    if(lines[1]){g.font='400 46px "IBM Plex Mono", monospace';g.fillStyle='#6f675d';g.fillText(lines[1],512,192);}}
+  else{g.font='400 50px "IBM Plex Mono", monospace';g.fillText(lines[0],512,82);}
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(wM,wM*cv.height/cv.width),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:0}));m.rotation.x=-Math.PI/2;m.renderOrder=4;return m;}
+const notes=new THREE.Group();scene.add(notes);let labels=[],dims=[];
+function buildNotes(){
+  notes.children.slice().forEach(o=>{notes.remove(o);if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});labels=[];dims=[];
+  ROOMS.forEach(r=>{if(r.label===false)return;const w=(r.r[1]-r.r[0])/1000,d=(r.r[3]-r.r[2])/1000,imp=/′/.test(r.size||'')?r.size.replace(/\s*×\s*/,' × '):'';
+    const met=w.toFixed(2)+' × '+d.toFixed(2)+' m',line2=imp?imp+'  ·  '+met:(r.out?met:'');
+    const m=textPlane([r.name.toUpperCase(),line2],Math.min(w*0.86,2.3),true);m.position.set(wx((r.r[0]+r.r[1])/2),0.012,wz((r.r[2]+r.r[3])/2));
+    notes.add(m);labels.push({m,d:Math.hypot(m.position.x-ORIGIN.x,m.position.z-ORIGIN.z)});});
+  labels.sort((a,b)=>a.d-b.d);
+  // overall dimension chains, outside the north (top) and west (left) faces
+  const segs=[],off=1.0,tk=0.16,y=0.01;
+  const chain=(ax,az,bx,bz,nx,nz,txt,rot)=>{const lx=ax+nx*off,lz=az+nz*off,mx=bx+nx*off,mz=bz+nz*off;
+    segs.push(lx,y,lz,mx,y,mz,0, ax+nx*0.25,y,az+nz*0.25,ax+nx*(off+0.25),y,az+nz*(off+0.25),0, bx+nx*0.25,y,bz+nz*0.25,bx+nx*(off+0.25),y,bz+nz*(off+0.25),0);
+    [[lx,lz],[mx,mz]].forEach(([cx,cz])=>segs.push(cx-tk,y,cz+tk,cx+tk,y,cz-tk,0));
+    const t=textPlane([txt],3.4,false);t.position.set((lx+mx)/2+nx*0.32,y,(lz+mz)/2+nz*0.32);t.rotation.z=rot;notes.add(t);dims.push(t);};
+  chain(bx0,bz0,bx1,bz0,0,-1,ftin(bx1-bx0)+'  ·  '+(bx1-bx0).toFixed(2)+' m',0);
+  chain(bx0,bz0,bx0,bz1,-1,0,ftin(bz1-bz0)+'  ·  '+(bz1-bz0).toFixed(2)+' m',Math.PI/2);
+  const o=inkObject(segs,'dim');if(o){notes.add(o);dims.push(o);}}
+buildNotes();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(buildNotes);
+
+/* ================= REVEAL: scroll timeline (one paused GSAP timeline, scrubbed by Lenis) ================= */
+// [key, start, end, ease] as shares of the whole scroll. Round 1 covers chapters 01–04.
+const SEG=[
+ ['drawWall',0.02,0.12,'power1.inOut'],['poche',0.07,0.14,'power1.inOut'],['drawOpen',0.11,0.17,'power1.inOut'],
+ ['drawFurn',0.15,0.21,'power1.inOut'],['labels',0.19,0.245,'none'],['extras',0.22,0.26,'power2.out'],
+ ['emph',0.26,0.31,'power2.inOut'],['tilt',0.29,0.52,'power2.inOut'],['rise',0.30,0.42,'power2.inOut'],
+ ['extrude',0.39,0.46,'power2.out'],['lift',0.45,0.49,'power2.out'],['settle',0.49,0.535,'power2.inOut'],
+ ['dolly',0.53,0.70,'power2.inOut'],['cut2',0.57,0.70,'power2.inOut'],['sun',0.62,0.72,'power2.inOut'],['inkFade',0.60,0.72,'power1.inOut'],
+ ['sweepFloor',0.76,0.86,'power1.inOut'],['sweepWall',0.79,0.88,'power1.inOut'],['sweepFurn',0.82,0.91,'power1.inOut'],['sweepGlass',0.86,0.92,'power1.inOut'],
+ ['warm',0.84,0.96,'power2.inOut'],['inkOut',0.87,0.95,'power1.inOut'],['orbit',0.76,1.0,'power1.inOut']];
+const CHAPTERS=[
+ {at:0,kick:'01 — The Sketch',h:'An architect draws Flat 09',p:'Walls, openings, furniture and notes, line by line, on a warm drawing sheet.'},
+ {at:0.26,kick:'02 — The Build',h:'The plan was a model all along',p:'Walls rise from the drawing, doors and windows take shape, furniture gains its height.'},
+ {at:0.53,kick:'03 — The Model',h:'The lens opens',p:'The flat drawing turns into a complete dollhouse, every piece in its place.'},
+ {at:0.76,kick:'04 — Materials & Light',h:'Finishes and late sun',p:'Floors, walls and furniture take their real materials; the light warms.'},
+ {at:0.97,kick:'Prototype · round 1',h:'Flat 09',p:'Round 2 adds the walk through the apartment and the way into the planner.'}];
+const proxy={};SEG.forEach(s=>proxy[s[0]]=0);let tl=null;
+const easeFn=n=>window.gsap&&gsap.parseEase?gsap.parseEase(n):(n==='none'?t=>t:t=>t*t*(3-2*t));
+if(window.gsap){tl=gsap.timeline({paused:true});SEG.forEach(([k,s,e,ea])=>tl.to(proxy,{[k]:1,duration:e-s,ease:ea},s));tl.set({},{},1);}
+const EASE=Object.fromEntries(SEG.map(s=>[s[0],easeFn(s[3])]));
+function at(p){if(tl){tl.progress(p);return proxy;}const o={};SEG.forEach(([k,s,e])=>o[k]=EASE[k](Math.max(0,Math.min(1,(p-s)/(e-s)))));return o;}
+
+/* ---------- camera rig: a long lens reads as a flat drawing; widening it while moving in keeps the frame (dolly zoom) ---------- */
+const RAD=Math.hypot(SPANX,SPANZ)/2+3,TGT=new V3((bx0+bx1)/2,0,(bz0+bz1)/2);
+let frameH=10;function fitFrame(){const a=camera.aspect||1;frameH=Math.max((bz1-bz0)*1.42,(bx1-bx0)*1.42/a);}
+function pose(fovDeg,fh,yawDeg,pitchDeg,tx,tz){const f=fovDeg*Math.PI/180,dist=fh/2/Math.tan(f/2),y=yawDeg*Math.PI/180,pt=pitchDeg*Math.PI/180;
+  camera.fov=fovDeg;camera.position.set(tx+Math.sin(y)*Math.cos(pt)*dist,Math.sin(pt)*dist,tz+Math.cos(y)*Math.cos(pt)*dist);camera.lookAt(tx,0,tz);
+  camera.near=Math.max(0.05,dist-RAD*2);camera.far=dist+RAD*3;camera.updateProjectionMatrix();return dist;}
+const L=(a,b,t)=>a+(b-a)*t,clamp01=t=>Math.max(0,Math.min(1,t));
+
+/* ---------- one function sets everything from the scroll value ---------- */
+let chapI=-1;
+function apply(p,now){
+  const q=at(p);
+  // ink: drawn outward from the main door, then thinned as shading takes over, then gone except the cut
+  IC.wall.draw.value=q.drawWall*MAXR;IC.open.draw.value=q.drawOpen*MAXR;IC.fix.draw.value=q.drawFurn*MAXR;IC.furn.draw.value=q.drawFurn*MAXR;IC.dim.draw.value=q.extras*MAXR*3;
+  PO.draw.value=q.poche*MAXR;
+  const fade=L(1,0.55,q.inkFade),out=1-q.inkOut;
+  IC.wall.alpha.value=fade*L(1,0.22,q.inkOut);IC.open.alpha.value=fade*out;IC.fix.alpha.value=fade*out;IC.furn.alpha.value=L(1,0.6,q.emph)*fade*out;IC.dim.alpha.value=1-q.inkFade;
+  PO.alpha.value=q.poche*L(0.9,0.75,q.inkFade);
+  labels.forEach((l,i)=>{const t=clamp01(q.labels*labels.length-i);l.m.material.opacity=t*(1-q.inkFade)*0.95;l.m.visible=l.m.material.opacity>0.003;});
+  dims.forEach(d=>{if(d.material&&d.material.opacity!=null&&!d.material.isShaderMaterial){d.material.opacity=q.extras*(1-q.inkFade)*0.9;d.visible=d.material.opacity>0.003;}});
+  const paperGrid=1-q.inkFade;paper.material.uniforms.uGrid.value=paperGrid;
+  // cut heights: the drawing is cut at 1.2 m; the model rises to it, then to 2.4 m for the dollhouse
+  const inkCut=L(1.2,2.4,q.cut2);U.cut.value=inkCut;meshPlane.constant=Math.max(0.0005,L(0,1.2,q.rise)+L(0,1.2,q.cut2));
+  // furniture: footprints in ink, then volumes rising in route order, a brief lift, and settle
+  const n=furn.length||1;
+  furn.forEach((f,i)=>{const s=clamp01((q.extrude-(i/n)*0.45)/0.55),h=Math.max(0.002,s);f.obj.scale.y=h;
+    f.meshes.forEach(m=>m.visible=s>0.001);f.g.position.y=f.e+0.42*q.lift*(1-q.settle);
+    f.g.visible=f.def.mount!=='ceil';}); // ceiling fittings sit above the cut
+  // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon
+  hemi.intensity=L(0,0.95,q.rise)*L(1,0.62,q.warm);fill.intensity=L(0,0.38,q.rise)*L(1,0.35,q.warm);
+  const el=L(64,26,q.warm)*Math.PI/180,az=L(140,252,q.warm)*Math.PI/180;
+  sun.position.set(TGT.x+Math.sin(az)*Math.cos(el)*24,Math.sin(el)*24,TGT.z+Math.cos(az)*Math.cos(el)*24);sun.target.position.copy(TGT);
+  sun.intensity=L(0,0.55,q.sun)+L(0,0.45,q.warm);sun.color.set(0xffffff).lerp(new THREE.Color('#ffd6a6'),q.warm);
+  catcher.material.opacity=0.16*q.sun*(1-q.sweepFloor*0.9);
+  // materials: one sweep front from the main door, floors first, then walls, furniture, glass
+  const sw=t=>t<=0?-1:t*MAXR;SW.floor.value=sw(q.sweepFloor);SW.wall.value=sw(q.sweepWall);SW.furn.value=sw(q.sweepFurn);SW.glass.value=sw(q.sweepGlass);
+  SWL.value=(q.sweepFloor>0&&q.sweepGlass<1)?1:0;
+  // camera
+  const drift=REDUCED?0:Math.sin(now/5200)*0.35*(1-q.dolly*0.5);
+  const fov=q.dolly>0?L(4,32,q.dolly):L(1.5,4,q.tilt),pitch=q.dolly>0?L(78,38,q.dolly):L(89.9,78,q.tilt),yaw=L(0,35,q.dolly)+L(0,20,q.orbit)+drift;
+  pose(fov,frameH*L(1,0.86,q.orbit),yaw,pitch,TGT.x,TGT.z);
+  // overlay
+  $('#rv-bar').style.width=(p*100).toFixed(2)+'%';$('#rv-cue').style.opacity=p<0.015?1:0;
+  const noteA=1-clamp01(q.inkFade*1.6);$('#rv-north').style.opacity=Math.min(q.extras,noteA);
+  $('#rv-scalebar').style.width=Math.max(10,5*canvas.clientHeight/frameH).toFixed(1)+'px';
+  let ci=0;CHAPTERS.forEach((c,i)=>{if(p>=c.at)ci=i;});
+  if(ci!==chapI){chapI=ci;const el2=$('#rv-chap'),c=CHAPTERS[ci];el2.classList.add('out');setTimeout(()=>{$('#rv-kick').textContent=c.kick;$('#rv-h').textContent=c.h;$('#rv-p').textContent=c.p;el2.classList.remove('out');},REDUCED?0:220);}
+}
+
+/* ================= REVEAL: scroll input, play, render loop ================= */
+let lenis=null,target=0,cur=0,playing=false;
+const maxScroll=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
+const readScroll=()=>clamp01(scrollY/maxScroll());
+if(window.Lenis&&!REDUCED){try{lenis=new Lenis({lerp:0.08,wheelMultiplier:0.9});lenis.on('scroll',l=>{target=l.progress;});}catch(_){lenis=null;}}
+if(!lenis)addEventListener('scroll',()=>{target=readScroll();},{passive:true});
+target=readScroll();cur=target;
+function scrollToP(p,dur){if(lenis)lenis.scrollTo(p*maxScroll(),{duration:dur,easing:t=>t,immediate:!dur});else scrollTo({top:p*maxScroll(),behavior:dur?'smooth':'auto'});}
+$('#rv-play').onclick=()=>{if(playing){playing=false;scrollToP(target,0);$('#rv-play').textContent='Play';return;}
+  if(target>=0.999)scrollToP(0,0);playing=true;$('#rv-play').textContent='Pause';setTimeout(()=>scrollToP(1,46*(1-target)),30);};
+$('#rv-restart').onclick=()=>{playing=false;$('#rv-play').textContent='Play';scrollToP(0,1.6);};
+addEventListener('wheel',()=>{if(playing){playing=false;$('#rv-play').textContent='Play';}},{passive:true});
+addEventListener('touchstart',()=>{if(playing){playing=false;$('#rv-play').textContent='Play';}},{passive:true});
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;fitFrame();const b=new THREE.Vector2();renderer.getDrawingBufferSize(b);U.res.value.copy(b);
+  const k=renderer.getPixelRatio();IC.wall.width.value=2.4*k;IC.open.width.value=1.3*k;IC.fix.width.value=1.15*k;IC.furn.width.value=0.9*k;IC.dim.width.value=0.8*k;}
+addEventListener('resize',resize);resize();
+const urlP=parseFloat(new URLSearchParams(location.search).get('p'));
+if(urlP>=0&&urlP<=1){setTimeout(()=>{scrollToP(urlP,0);target=cur=urlP;},50);} // ?p=0.6 freezes the view at 60% (for review)
+function loop(now){requestAnimationFrame(loop);if(lenis)lenis.raf(now);
+  cur+=(target-cur)*(lenis?1:0.2);if(Math.abs(target-cur)<1e-5)cur=target;
+  if(playing&&target>=0.999){playing=false;$('#rv-play').textContent='Play';}
+  apply(cur,now);renderer.render(scene,camera);}
+MSG.hidden=true;requestAnimationFrame(loop);
+window.__reveal={apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,pose,inkGroup,frame:()=>frameH,set:p=>{target=cur=p;}};
+})();
+</script>

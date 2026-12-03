@@ -676,7 +676,8 @@ function loop(now){requestAnimationFrame(loop);if(document.hidden)return;if(leni
 MSG.hidden=true;requestAnimationFrame(loop);
 addEventListener('pagehide',e=>{if(!e.persisted){renderer.dispose();}});
 const READY=performance.now()-T0;
-window.__reveal={dbg:{depthAlong,VIEWBLK,BLK,FBLK,interest,sightFree},apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,route:()=>route,plan:()=>plan,inkGroup,frame:()=>frameH,
+window.__reveal={dbg:{depthAlong,VIEWBLK,BLK,FBLK,interest,sightFree,compose,
+  shot:(x,z,yawDeg)=>{const y=yawDeg*Math.PI/180;camera.fov=walkFov();camera.position.set(x,EYE,z);camera.lookAt(x+Math.cos(y),EYE-0.02,z+Math.sin(y));camera.near=0.05;camera.far=60;camera.updateProjectionMatrix();shiftFrame(1);ceilings.visible=true;renderer.render(scene,camera);lastP=cur;}},apply,at,proxy:()=>proxy,furn,IC,U,SW,labels,dims,route:()=>route,plan:()=>plan,inkGroup,frame:()=>frameH,
   set:p=>{target=cur=p;},stats:()=>({ready:Math.round(READY),inkSegments,info:{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geom:renderer.info.memory.geometries,tex:renderer.info.memory.textures},
     frames,renders,avgMs:frames?+(ftSum/frames).toFixed(1):0,maxMs:+ftMax.toFixed(1),dpr:renderer.getPixelRatio(),shadow:sun.shadow.mapSize.x}),resetStats:()=>{frames=0;ftSum=0;ftMax=0;lastT=0;}};
 })();

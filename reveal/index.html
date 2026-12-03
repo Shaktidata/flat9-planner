@@ -76,17 +76,17 @@ body{font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;-webkit
     <div class="rv-scale"><i id="rv-scalebar" style="width:80px"></i>0 &nbsp;·&nbsp; 5 m</div>
   </div>
   <div class="rv-title" id="rv-title"><b id="rv-name">FLAT 09</b></div>
-  <section class="rv-end" id="rv-end" aria-label="Continue in the planner">
-    <div class="rv-kick">06 — From presentation to planning</div>
-    <h2 id="rv-end-h">Make Flat 09 yours</h2>
-    <p>The presentation ends here. The planner is the same apartment, and there you are in control.</p>
-    <ul><li>Move and rotate every piece</li><li>Try floor and wall finishes</li><li>See the price of each item</li><li>Walk through it at eye level</li></ul>
-    <div class="row"><button class="go" id="rv-open" type="button">Open the planner &rarr;</button><button id="rv-replay" type="button">Replay</button></div>
+  <section class="rv-end" id="rv-end" aria-label="Open the interactive planner">
+    <div class="rv-kick">06 — From presentation to exploration</div>
+    <h2 id="rv-end-h">Explore Flat 09</h2>
+    <p>The presentation ends here. The interactive planner opens the same model: explore the layout, experiment with furniture placement and customise the interior.</p>
+    <ul><li>Move and rotate every piece</li><li>Try floor and wall finishes</li><li>Walk through it at eye level</li></ul>
+    <div class="row"><button class="go" id="rv-open" type="button">Open Interactive Planner &rarr;</button><button id="rv-replay" type="button">Replay the presentation</button></div>
   </section>
   <div class="rv-cue" id="rv-cue">Scroll to draw</div>
   <div class="rv-bar" id="rv-bar"></div>
 </div>
-<div class="rv-leave" id="rv-leave">Opening the planner…</div>
+<div class="rv-leave" id="rv-leave">Opening the interactive planner…</div>
 <script>/* flat9.js */
 /* Flat 9, Pune: 3 bedrooms.
    Plan coordinates are in millimetres: +x runs to the right of the plan (south), +y runs up the plan (east).
@@ -823,7 +823,7 @@ const furn=(saved?saved.items:sampleItems()).filter(o=>BYID[o.id]).map(o=>{const
   g.position.set(o.x,o.e!=null?o.e:defElev(def),o.z);g.rotation.y=(o.r||0)*Math.PI/180;scene.add(g);return{def,g,obj,e:g.position.y,x:o.x,z:o.z,ceil:def.mount==='ceil'};});
 document.title=(P.name||'Home').replace(/Flat\s*0*9\b/,'Flat 09')+' — Architectural Reveal';
 $('#rv-name').textContent=(P.name||'').toUpperCase().replace(/FLAT\s*0*9\b/,'FLAT 09');
-$('#rv-end-h').textContent='Make '+(P.name||'it').replace(/Flat\s*0*9\b/,'Flat 09')+' yours';
+$('#rv-end-h').textContent='Explore '+(P.name||'the apartment').replace(/Flat\s*0*9\b/,'Flat 09');
 
 /* ================= REVEAL: shared values every shader reads ================= */
 const V3=THREE.Vector3;
@@ -1167,9 +1167,9 @@ const CH5=[0.52,0.95],CH6=0.95;
 const CHAPTERS=[
  {at:0,kick:'01 — The Sketch',h:'An architect draws '+(P.name||'the home').replace(/Flat\s*0*9\b/,'Flat 09'),p:'Walls, openings, furniture and notes, line by line, on a warm drawing sheet.'},
  {at:0.14,kick:'02 — The Build',h:'The plan was a model all along',p:'Walls rise from the drawing, doors and windows take shape, furniture gains its height.'},
- {at:0.282,kick:'03 — The Model',h:'The lens opens',p:'The flat drawing turns into a complete dollhouse, every piece in its place.'},
- {at:0.40,kick:'04 — Materials & Light',h:'Finishes and late sun',p:'Floors, walls and furniture take their real materials; the light warms.'},
- {at:0.52,kick:'05 — The Walk-through',h:'Through the front door',p:'At eye level, through the rooms as they are arranged.'}];
+ {at:0.282,kick:'03 — The Model',h:'The lens opens',p:'The drawing becomes a complete cutaway model, every room and piece in its place.'},
+ {at:0.40,kick:'04 — Materials & Light',h:'Finishes and late sun',p:'Floors, walls and furniture take their real materials under warm afternoon light.'},
+ {at:0.52,kick:'05 — Interior Walkthrough',h:'Through the front door',p:'At eye level, room by room, as the interior is arranged.'}];
 const proxy={};SEG.forEach(s=>proxy[s[0]]=0);let tl=null;
 const easeFn=n=>window.gsap&&gsap.parseEase?gsap.parseEase(n):(n==='none'?t=>t:t=>t*t*(3-2*t));
 if(window.gsap){tl=gsap.timeline({paused:true});SEG.forEach(([k,s,e,ea])=>tl.to(proxy,{[k]:1,duration:e-s,ease:ea,immediateRender:false},s));tl.set({},{},1);}
@@ -1304,7 +1304,7 @@ function apply(p,now){
     if(stop.kind==='peek')setChap('peek-'+r.id,'05 — A look in',r.name,(sz.imp?sz.imp+' · ':'')+sz.met,true);
     else setChap('room-'+r.id,'05 — Room '+idx+' of '+nr,r.name,(sz.imp?sz.imp+' · ':'')+sz.met,true);}
   else if(where==='walk'||where==='door'){const c=CHAPTERS[4];setChap('c5',c.kick,c.h,c.p,where==='walk');}
-  else if(where==='end')setChap('c6','06 — Your turn','The finished home','Scroll on to continue into the planner.',false);
+  else if(where==='end')setChap('c6','06 — From presentation to exploration','The completed model','Scroll on to open the interactive planner.',false);
   else{let ci=0;CHAPTERS.slice(0,4).forEach((c,i)=>{if(p>=c.at)ci=i;});const c=CHAPTERS[ci];setChap('c'+ci,c.kick,c.h,c.p,false);}
 }
 // the order furniture rises: outward from the main door, like the drawing

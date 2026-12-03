@@ -13,7 +13,7 @@ Each visitor's layout is saved in their own browser. To share a layout, open **L
 ## Making changes
 
 1. Edit `src/app.html` (the planner) or a home in `src/properties/`.
-2. Run `python3 build.py`. It writes `index.html` for GitHub Pages and `dist/preview.html` for the private Claude preview.
+2. Run `python3 build.py`. It writes `index.html` for GitHub Pages and `dist/preview.html` for the private Claude preview, then runs `build_reveal.py` to rebuild the Architectural Reveal (`reveal/index.html` and `dist/reveal-preview.html`) from the same code and homes. Use `python3 build.py --planner-only` to build just the planner, or `python3 build_reveal.py` to build just the Reveal.
 3. Check the preview, then open a pull request. Merging to `main` updates the live site within a minute or two.
 
 ## Adding another home
@@ -25,6 +25,7 @@ Copy `src/properties/flat9.js` to `src/properties/<id>.js`, give it a new `id` a
 - `src/app.html`: the planner (3D engine and interface)
 - `src/properties/*.js`: one file per home
 - `build.py`: inlines the homes into the planner and builds the pages
+- `build_reveal.py`: builds the Architectural Reveal (`src/reveal/reveal.html` → `reveal/index.html`); `build.py` runs it automatically
 - `index.html`: the built page that GitHub Pages serves
 - `.nojekyll`: tells Pages to serve the files as they are
 

@@ -259,7 +259,7 @@ function at(p){if(tl){tl.progress(p);return proxy;}const o={};SEG.forEach(([k,s,
 
 /* ---------- camera rig: a long lens reads as a flat drawing; widening it while moving in keeps the frame (dolly zoom) ---------- */
 const RAD=Math.hypot(SPANX,SPANZ)/2+3,TGT=new V3((bx0+bx1)/2,0,(bz0+bz1)/2);
-let frameH=10;function fitFrame(){const a=camera.aspect||1;frameH=Math.max((bz1-bz0)*1.42,(bx1-bx0)*1.42/a);}
+let frameH=10;function fitFrame(){const a=camera.aspect||1;frameH=Math.max((bz1-bz0)*1.5,(bx1-bx0)*1.5/a);}
 function pose(fovDeg,fh,yawDeg,pitchDeg,tx,tz){const f=fovDeg*Math.PI/180,dist=fh/2/Math.tan(f/2),y=yawDeg*Math.PI/180,pt=pitchDeg*Math.PI/180;
   camera.fov=fovDeg;camera.position.set(tx+Math.sin(y)*Math.cos(pt)*dist,Math.sin(pt)*dist,tz+Math.cos(y)*Math.cos(pt)*dist);camera.lookAt(tx,0,tz);
   camera.near=Math.max(0.05,dist-RAD*2);camera.far=dist+RAD*3;camera.updateProjectionMatrix();return dist;}
@@ -273,7 +273,7 @@ function apply(p,now){
   IC.wall.draw.value=q.drawWall*MAXR;IC.open.draw.value=q.drawOpen*MAXR;IC.fix.draw.value=q.drawFurn*MAXR;IC.furn.draw.value=q.drawFurn*MAXR;IC.dim.draw.value=q.extras*MAXR*3;
   PO.draw.value=q.poche*MAXR;
   const fade=L(1,0.55,q.inkFade),out=1-q.inkOut;
-  IC.wall.alpha.value=fade*L(1,0.22,q.inkOut);IC.open.alpha.value=fade*out;IC.fix.alpha.value=fade*out;IC.furn.alpha.value=L(1,0.6,q.emph)*fade*out;IC.dim.alpha.value=1-q.inkFade;
+  IC.wall.alpha.value=fade*L(1,0.42,q.inkOut);IC.open.alpha.value=fade*L(1,0.22,q.inkOut);IC.fix.alpha.value=fade*L(1,0.22,q.inkOut);IC.furn.alpha.value=L(1,0.6,q.emph)*fade*L(1,0.12,q.inkOut);IC.dim.alpha.value=1-q.inkFade;
   PO.alpha.value=q.poche*L(0.9,0.75,q.inkFade);
   labels.forEach((l,i)=>{const t=clamp01(q.labels*labels.length-i);l.m.material.opacity=t*(1-q.inkFade)*0.95;l.m.visible=l.m.material.opacity>0.003;});
   dims.forEach(d=>{if(d.material&&d.material.opacity!=null&&!d.material.isShaderMaterial){d.material.opacity=q.extras*(1-q.inkFade)*0.9;d.visible=d.material.opacity>0.003;}});
@@ -286,10 +286,10 @@ function apply(p,now){
     f.meshes.forEach(m=>m.visible=s>0.001);f.g.position.y=f.e+0.42*q.lift*(1-q.settle);
     f.g.visible=f.def.mount!=='ceil';}); // ceiling fittings sit above the cut
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon
-  hemi.intensity=L(0,0.95,q.rise)*L(1,0.62,q.warm);fill.intensity=L(0,0.38,q.rise)*L(1,0.35,q.warm);
+  hemi.intensity=L(0,0.95,q.rise)*L(1,0.5,q.warm);fill.intensity=L(0,0.38,q.rise)*L(1,0.3,q.warm);
   const el=L(64,26,q.warm)*Math.PI/180,az=L(140,252,q.warm)*Math.PI/180;
   sun.position.set(TGT.x+Math.sin(az)*Math.cos(el)*24,Math.sin(el)*24,TGT.z+Math.cos(az)*Math.cos(el)*24);sun.target.position.copy(TGT);
-  sun.intensity=L(0,0.55,q.sun)+L(0,0.45,q.warm);sun.color.set(0xffffff).lerp(new THREE.Color('#ffd6a6'),q.warm);
+  sun.intensity=L(0,0.6,q.sun)+L(0,0.75,q.warm);sun.color.set(0xffffff).lerp(new THREE.Color('#ffd6a6'),q.warm);
   catcher.material.opacity=0.16*q.sun*(1-q.sweepFloor*0.9);
   // materials: one sweep front from the main door, floors first, then walls, furniture, glass
   const sw=t=>t<=0?-1:t*MAXR;SW.floor.value=sw(q.sweepFloor);SW.wall.value=sw(q.sweepWall);SW.furn.value=sw(q.sweepFurn);SW.glass.value=sw(q.sweepGlass);
@@ -320,7 +320,7 @@ $('#rv-restart').onclick=()=>{playing=false;$('#rv-play').textContent='Play';scr
 addEventListener('wheel',()=>{if(playing){playing=false;$('#rv-play').textContent='Play';}},{passive:true});
 addEventListener('touchstart',()=>{if(playing){playing=false;$('#rv-play').textContent='Play';}},{passive:true});
 
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;fitFrame();const b=new THREE.Vector2();renderer.getDrawingBufferSize(b);U.res.value.copy(b);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.setViewOffset(w,h,-w*(w>h?0.05:0),-h*(w>h?0.05:0.07),w,h);fitFrame();const b=new THREE.Vector2();renderer.getDrawingBufferSize(b);U.res.value.copy(b);
   const k=renderer.getPixelRatio();IC.wall.width.value=2.4*k;IC.open.width.value=1.3*k;IC.fix.width.value=1.15*k;IC.furn.width.value=0.9*k;IC.dim.width.value=0.8*k;}
 addEventListener('resize',resize);resize();
 const urlP=parseFloat(new URLSearchParams(location.search).get('p'));

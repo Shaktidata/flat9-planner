@@ -10,7 +10,7 @@ body{font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;-webkit
 #rv-view{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y}
 .rv-track{height:1500vh}
 .rv-ui{position:fixed;inset:0;pointer-events:none;z-index:2}
-.rv-chap{position:absolute;left:28px;top:24px;max-width:360px;transition:opacity .45s ease,transform .45s ease}
+.rv-chap{position:absolute;left:28px;top:24px;max-width:420px;transition:opacity .45s ease,transform .45s ease}
 .rv-chap.out{opacity:0;transform:translateY(6px)}
 .rv-kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .rv-chap h1{font:500 clamp(24px,3.2vw,34px)/1.08 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin:6px 0 6px}
@@ -122,7 +122,7 @@ const paper=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShaderMate
    'float gl(vec2 p,float s){vec2 g=abs(fract(p/s-0.5)-0.5)/fwidth(p/s);return 1.0-min(min(g.x,g.y),1.0);}'+
    'void main(){float a=gl(vP,1.0)*0.055+gl(vP,5.0)*0.07;float fade=1.0-smoothstep(14.0,30.0,length(vP));float n=(h(floor(gl_FragCoord.xy))-0.5)*0.035;gl_FragColor=vec4(uInk,(a*fade)*uGrid+max(n,0.0)*uGrid);}'}));
 paper.rotation.x=-Math.PI/2;paper.position.y=-0.004;paper.renderOrder=-2;scene.add(paper);
-const catcher=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.16}));catcher.rotation.x=-Math.PI/2;catcher.position.y=0.0012;catcher.receiveShadow=true;scene.add(catcher);
+const catcher=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.16,depthWrite:false}));catcher.rotation.x=-Math.PI/2;catcher.position.y=0.0012;catcher.receiveShadow=true;scene.add(catcher);
 
 /* ---------- materials: paper-white card until the sweep reaches them, then the real finish ---------- */
 function patch(m,cat,clip){
@@ -229,7 +229,7 @@ function buildNotes(){
   const chain=(ax,az,bx,bz,nx,nz,txt,rot)=>{const lx=ax+nx*off,lz=az+nz*off,mx=bx+nx*off,mz=bz+nz*off;
     segs.push(lx,y,lz,mx,y,mz,0, ax+nx*0.25,y,az+nz*0.25,ax+nx*(off+0.25),y,az+nz*(off+0.25),0, bx+nx*0.25,y,bz+nz*0.25,bx+nx*(off+0.25),y,bz+nz*(off+0.25),0);
     [[lx,lz],[mx,mz]].forEach(([cx,cz])=>segs.push(cx-tk,y,cz+tk,cx+tk,y,cz-tk,0));
-    const t=textPlane([txt],3.4,false);t.position.set((lx+mx)/2+nx*0.32,y,(lz+mz)/2+nz*0.32);t.rotation.z=rot;notes.add(t);dims.push(t);};
+    const t=textPlane([txt],4.6,false);t.position.set((lx+mx)/2+nx*0.32,y,(lz+mz)/2+nz*0.32);t.rotation.z=rot;notes.add(t);dims.push(t);};
   chain(bx0,bz0,bx1,bz0,0,-1,ftin(bx1-bx0)+'  ·  '+(bx1-bx0).toFixed(2)+' m',0);
   chain(bx0,bz0,bx0,bz1,-1,0,ftin(bz1-bz0)+'  ·  '+(bz1-bz0).toFixed(2)+' m',Math.PI/2);
   const o=inkObject(segs,'dim');if(o){notes.add(o);dims.push(o);}}

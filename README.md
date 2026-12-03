@@ -29,8 +29,8 @@ Copy `src/properties/flat9.js` to `src/properties/<id>.js`, give it a new `id` a
 - `index.html`: the built page that GitHub Pages serves
 - `.nojekyll`: tells Pages to serve the files as they are
 
-## Tour link and full screen
+## Architectural Reveal and older Tour links
 
-Open the planner with `#home=<id>&view=tour` after the address (for example `.../flat9-planner/#home=unit10&view=tour`) to land straight in that home's Tour.
-The **Copy link** button in the Tour builds this for you; **Full screen** hides the side panel and header.
-To mark a home's front door (where the Tour starts), label the door "Main door" or "entry", or set `entry:true` on it.
+The **Architectural Reveal** button (beside the View buttons) saves the layout and opens `reveal/#home=<id>`, a separate presentation page for the same home; its last chapter returns to the planner.
+The Classic Tour has been retired in favour of the Reveal: its button is hidden, and older shared links with `#home=<id>&view=tour` now open that home's Reveal. The Tour code is still in `src/app.html` until it is removed in a later change.
+To mark a home's front door (where the walk-through starts), label the door "Main door" or "entry", or set `entry:true` on it.

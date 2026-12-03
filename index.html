@@ -154,7 +154,7 @@ a{color:var(--accent)}
     <div class="ctl"><label class="ctl-label" for="home">Home</label><select id="home" class="homesel"></select></div>
     <div class="ctl"><span class="ctl-label">View</span>
       <div class="seg" role="group" aria-label="Camera view">
-        <button id="v3d" aria-pressed="true">3D</button><button id="vtop" aria-pressed="false">Top</button><button id="veye" aria-pressed="false">Eye level</button><button id="vtour" aria-pressed="false">Tour</button>
+        <button id="v3d" aria-pressed="true">3D</button><button id="vtop" aria-pressed="false">Top</button><button id="veye" aria-pressed="false">Eye level</button><button id="vtour" aria-pressed="false" hidden>Tour</button>
       </div></div>
     <div class="ctl"><div class="seg"><button id="vreveal" type="button" title="Open the Architectural Reveal of this home"><span class="long">Architectural </span>Reveal</button></div></div>
     <div class="ctl"><span class="ctl-label">Walls</span>
@@ -1386,9 +1386,8 @@ function tourFull(on){const app=document.querySelector('.app');app.classList.tog
   setTimeout(resize,60);}
 // Architectural Reveal: a separate page (reveal/). Save this home's layout now (not after the autosave delay),
 // then open the Reveal of the same home in this tab. Leaving the Tour first puts back the visitor's own door states.
-$('#vreveal').onclick=()=>{if(tour.active)exitTour();clearTimeout(saveT);saveNow();
-  const base=/github\.io$/.test(location.hostname)?new URL('reveal/',location.href.split('#')[0]).href:SITE_URL+'reveal/';
-  location.href=base+'#home='+encodeURIComponent(P.id);};
+function revealURL(){const base=/github\.io$/.test(location.hostname)?new URL('reveal/',location.href.split('#')[0]).href:SITE_URL+'reveal/';return base+'#home='+encodeURIComponent(P.id);}
+$('#vreveal').onclick=()=>{if(tour.active)exitTour();clearTimeout(saveT);saveNow();location.href=revealURL();};
 $('#tourFull').onclick=()=>tourFull(!document.querySelector('.app').classList.contains('tour-full'));
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.querySelector('.app').classList.contains('tour-full'))tourFull(false);});
 $('#tourLink').onclick=()=>{const base=/github\.io$/.test(location.hostname)?location.href.split('#')[0]:SITE_URL,u=base+'#home='+encodeURIComponent(P.id)+'&view=tour';
@@ -1409,7 +1408,9 @@ let lastHome=null;try{lastHome=localStorage.getItem(KEYP+'last');}catch(_){}
 const linkOpts=new URLSearchParams(location.hash.replace(/^#/,'')),linkTour=linkOpts.get('view')==='tour'||/(^|[#&])tour($|&)/.test(location.hash);
 if(linkOpts.get('home')&&HOMES.some(h=>h.id===linkOpts.get('home')))lastHome=linkOpts.get('home');
 switchHome(lastHome);
-if(linkTour)setTimeout(()=>$('#vtour').click(),600); // a shared link opens straight into the Tour
+// The Classic Tour is retired in favour of the Architectural Reveal: its button is hidden and older shared
+// Tour links (#view=tour) open the same home's Reveal instead (replace, so Back does not bounce back here).
+if(linkTour)location.replace(revealURL());
 let lastT=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;if(anim)anim(now);
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;for(let i=0;i<opParts.length;i++){if(opCur[i]!==opTarget[i]){const d=opTarget[i]-opCur[i],st=rm?1:dt*1.8;opCur[i]=Math.abs(d)<=st?opTarget[i]:opCur[i]+Math.sign(d)*st;const c=Math.abs(opCur[i]),e=Math.sign(opCur[i])*c*c*(3-2*c);opParts[i].apply(e);}}if(tour.active)tourStep(dt,now);else if(walk.active)walkStep(dt);else controls.update();renderer.render(scene,camera);}

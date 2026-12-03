@@ -410,7 +410,7 @@ function compose(r,cands,peek){const pts=interest(r,peek);
     const V=[];for(let k=0;k<NRAY;k+=3)V[k]=view(k);
     let gx=0,gz=0,gw=0;FLOORPTS.get(r).forEach(q=>{gx+=q[0]*q[2];gz+=q[1]*q[2];gw+=q[2];});const aG=Math.atan2(gz/gw-c[1],gx/gw-c[0]),tol=(peek?15:28)*Math.PI/180;
     let standB=0.25*Math.min(clearance(c[0],c[1]),1)+0.25*Math.min(far(c),7);
-    if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.6:0);}
+    if(!peek&&doors.length){const dd=Math.min(...doors.map(d=>Math.hypot(d[0]-c[0],d[1]-c[1])));standB+=r.out?Math.min(dd,4)*0.35:(dd<2.8?0.25:0);}
     if(peek)standB-=Math.abs(c.t+0.2)*0.8; // at the threshold rather than a step back from it
     for(let k=0;k<NRAY;k+=3)for(const sp of (peek?[3,6,9]:[9,12,15,18,21,24]))for(const dirn of [1,-1]){ // pans of 15–45° at a bathroom door, 45–120° in a room
       if(Math.abs(wrap((k+dirn*sp/2)*RSTEP-aG))>tol)continue;

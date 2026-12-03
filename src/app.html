@@ -83,20 +83,25 @@ a{color:var(--accent)}
 #view{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .hint{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
 .tour{position:absolute;inset:0}
-.tour-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;cursor:ns-resize}
+.tour-scroll{touch-action:pan-y;position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;cursor:ns-resize}
 .tour-scroll::-webkit-scrollbar{display:none}
-.tour-track{height:800%}
-.tour-cap{position:absolute;left:24px;top:22px;max-width:min(380px,calc(100% - 48px));pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+.tour-track{height:2000%}
+.tour-cap{position:absolute;left:16px;top:16px;max-width:min(380px,calc(100% - 32px));pointer-events:none;padding:14px 18px 16px;border-radius:14px;background:color-mix(in srgb,var(--panel) 84%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--shadow);transition:opacity .35s ease,transform .35s ease}
 .tour-cap.out{opacity:0;transform:translateY(8px)}
 .tour-kicker{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
-.tour-cap h2{font-family:var(--font-display);font-size:clamp(24px,3.4vw,38px);line-height:1.05;margin:6px 0 8px;letter-spacing:-.02em;color:var(--fg);text-shadow:0 1px 12px var(--scene)}
-.tour-cap p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;text-shadow:0 1px 8px var(--scene)}
+.tour-cap h2{font-family:var(--font-display);font-size:clamp(22px,3vw,34px);line-height:1.05;margin:6px 0 6px;letter-spacing:-.02em;color:var(--fg)}
+.tour-cap p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
 .tour-foot{position:absolute;left:24px;right:24px;bottom:16px;display:flex;align-items:center;gap:10px}
 .tour-bar{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--fg) 14%,transparent);overflow:hidden;pointer-events:none}
 .tour-fill{height:100%;width:0;background:var(--accent)}
 .tour-cue{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none;transition:opacity .4s}
 .tour-cue::after{content:"";display:block;width:1px;height:22px;margin:6px auto 0;background:var(--muted);animation:cue 1.6s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* full screen: just the stage */
+.app.tour-full{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.app.tour-full>header,.app.tour-full>aside{display:none}
+.app.tour-full .stage{grid-row:1;grid-column:1}
+@media (max-width:760px){.tour-foot{left:12px;right:12px;gap:6px;flex-wrap:wrap}.tour-bar{flex-basis:100%;order:-1}.tour-cap{left:10px;top:10px;padding:10px 14px 12px}.tour-cap p{font-size:12.5px}}
 @media (prefers-reduced-motion: reduce){.tour-cue::after{animation:none}.tour-cap{transition:none}}
 .walkpad{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
 .walkpad button{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--fg);font-size:18px;cursor:pointer;touch-action:none}
@@ -204,7 +209,7 @@ a{color:var(--accent)}
       <div class="tour-scroll" id="tourScroll" aria-label="Scroll to build the home"><div class="tour-track" id="tourTrack"></div></div>
       <div class="tour-cap" id="tourCap" aria-live="polite"><span class="tour-kicker" id="tourKick"></span><h2 id="tourTitle"></h2><p id="tourText"></p></div>
       <div class="tour-foot"><div class="tour-bar"><div class="tour-fill" id="tourFill"></div></div>
-        <button class="btn sm" id="tourPlay">Play</button><button class="btn sm" id="tourRestart">Restart</button></div>
+        <button class="btn sm" id="tourPlay">Play</button><button class="btn sm" id="tourRestart">Restart</button><button class="btn sm" id="tourLink" title="Copy a link that opens this tour">Copy link</button><button class="btn sm" id="tourFull" title="Full screen">Full screen</button></div>
       <div class="tour-cue" id="tourCue">Scroll</div>
     </div>
     <div class="walkpad" id="walkpad" hidden aria-label="Walk controls">
@@ -343,7 +348,7 @@ const canvas=$('#view'),stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(45,1,0.05,200);
 scene.add(new THREE.HemisphereLight(0xffffff,0xb8b2a6,0.75));
@@ -383,7 +388,7 @@ function walkBlockers(){
   OPENINGS.forEach((o,i)=>{if(!o.cab&&o.z[0]<300&&Math.abs(opTarget[i])<0.5)list.push(rr(o.r));});
   FIXTURES.forEach(f=>{if(!(f.z0>0)&&f.h>=300)list.push(rr(f.r));});
   walk.bk={key,list};return list;}
-function blocked(x,z){for(const r of walkBlockers()){const cx=Math.max(r.x0,Math.min(x,r.x1)),cz=Math.max(r.z0,Math.min(z,r.z1));if((x-cx)*(x-cx)+(z-cz)*(z-cz)<BODY*BODY)return true;}return false;}
+function blocked(x,z,rad){const R=rad||BODY;for(const r of walkBlockers()){const cx=Math.max(r.x0,Math.min(x,r.x1)),cz=Math.max(r.z0,Math.min(z,r.z1));if((x-cx)*(x-cx)+(z-cz)*(z-cz)<R*R)return true;}return false;}
 function freeSpot(r){const m=r.m,tries=[[0.5,0.5],[0.25,0.75],[0.75,0.25],[0.25,0.25],[0.75,0.75]];
   for(const [fx,fz] of tries){const x=m[0]+(m[1]-m[0])*fx,z=m[2]+(m[3]-m[2])*fz;if(!blocked(x,z))return[x,z];}
   for(let i=1;i<10;i++)for(let k=1;k<10;k++){const x=m[0]+(m[1]-m[0])*i/10,z=m[2]+(m[3]-m[2])*k/10;if(!blocked(x,z))return[x,z];}
@@ -955,46 +960,144 @@ function view3d(){setView('3d');fly(iso(),new THREE.Vector3(0,0,0));}
 function viewTop(){setView('top');fly(new THREE.Vector3(0,fitDist(),0.01),new THREE.Vector3(0,0,0));}
 function eyeView(r){setView('eye');enterWalk(r);}
 $('#v3d').onclick=view3d;$('#vtop').onclick=viewTop;$('#veye').onclick=()=>eyeView();
-/* ================= TOUR: scroll to build the home (GSAP timeline + Lenis smooth scrolling) ================= */
-const tour={active:false,p:0,target:0,lenis:null,tl:null,proxy:null,saved:null,order:[],playing:false,cap:-1};
-const TOUR_SEG=[ // when each part of the build happens, as a share of the whole scroll
-  {k:'camT',s:0.10,e:0.42,ease:'power2.inOut'},{k:'wallH',s:0.14,e:0.42,ease:'power3.out'},
-  {k:'dropP',s:0.50,e:0.86,ease:'none'},{k:'orbitT',s:0.86,e:1.00,ease:'sine.inOut'}];
+/* ================= TOUR: scroll to build the home, then glide through it (GSAP timeline + Lenis smooth scrolling) ================= */
+const tour={active:false,p:0,target:0,lenis:null,tl:null,proxy:null,saved:null,order:[],playing:false,cap:-1,plane:new THREE.Plane(new THREE.Vector3(0,-1,0),100),path:null};
+const TOUR_EYE=1.5,CUT=1.2;
+const TOUR_SEG=[ // when each part happens, as a share of the whole scroll
+  {k:'camT',s:0.03,e:0.18,ease:'power2.inOut'},{k:'wallH',s:0.05,e:0.18,ease:'power3.out'},
+  {k:'dropP',s:0.22,e:0.42,ease:'none'},
+  {k:'clipUp',s:0.43,e:0.48,ease:'power2.inOut'},{k:'enterT',s:0.43,e:0.50,ease:'power2.inOut'},
+  {k:'exitT',s:0.95,e:1.00,ease:'power2.inOut'}];
+const WALK0=0.50,WALK1=0.95;
+function easeFn(name){if(window.gsap&&gsap.parseEase)return gsap.parseEase(name);const s=t=>t*t*(3-2*t);return name==='none'?t=>t:s;}
+/* --- route through the rooms: grid search over the walkable floor, through open doorways --- */
+function bfsFrom(from,rad){ // breadth-first search over a 10 cm grid of walkable floor
+  const g=0.1,nx=Math.ceil(SPANX/g)+2,nz=Math.ceil(SPANZ/g)+2,ox=-SPANX/2-g,oz=-SPANZ/2-g;
+  const idx=(x,z)=>Math.round((x-ox)/g)+Math.round((z-oz)/g)*nx,pt=i=>[ox+(i%nx)*g,oz+Math.floor(i/nx)*g];
+  const par=new Int32Array(nx*nz).fill(-1),dist=new Int32Array(nx*nz).fill(-1),s=idx(from[0],from[1]);
+  if(s<0||s>=nx*nz)return null;par[s]=s;dist[s]=0;const q=[s];let h=0;
+  while(h<q.length){const c=q[h++],cx=c%nx,cz=Math.floor(c/nx);
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=nx||z>=nz)continue;const n=x+z*nx;if(par[n]>=0)continue;
+      const[px,pz]=pt(n);if(blocked(px,pz,rad))continue;par[n]=c;dist[n]=dist[c]+1;q.push(n);}}
+  return{dist:t=>{const i=idx(t[0],t[1]);return i>=0&&i<nx*nz&&dist[i]>=0?dist[i]:Infinity;},
+    path:t=>{let i=idx(t[0],t[1]);if(i<0||i>=nx*nz||par[i]<0)return null;const out=[];while(i!==s){out.push(pt(i));i=par[i];}out.push(pt(s));return out.reverse();}};}
+function gridPath(from,targets,rad){const b=bfsFrom(from,rad);if(!b)return null;let best=-1,bd=Infinity;targets.forEach((t,k)=>{const d=b.dist(t);if(d<bd&&d>0){bd=d;best=k;}});return best<0?null:{k:best,pts:b.path(targets[best])};}
+function lineClear(a,b,rad){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/0.05));for(let i=1;i<n;i++){const t=i/n;if(blocked(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,rad))return false;}return true;}
+function buildTourPath(){
+  const area=r=>r.rects.reduce((s,c)=>s+(c[1]-c[0])*(c[3]-c[2]),0)/1e6;
+  let stops=ROOMS.filter(r=>r.label!==false&&r.tour!==false&&(area(r)>=6||r.out)).map(r=>({r,p:freeSpot(r)}));
+  const dr=OPENINGS.find(o=>o.type==='door'&&!o.cab&&(o.entry||/main door|entry/i.test(o.label||'')));
+  const entrance=dr?{r:{id:'entrance',name:'Front door',size:'Your way in',entrance:true},p:[wx((dr.r[0]+dr.r[1])/2),wz((dr.r[2]+dr.r[3])/2)]}:null;
+  const start=entrance||stops.find(s=>s.r.id==='living')||stops[0];if(!start)return null;
+  // shortest walk that visits every room once, starting in the living room (rooms are few, so try every order)
+  stops=[start].concat(stops.filter(s=>s!==start));
+  const rad=bfsFrom(start.p,0.3)&&stops.every(s=>bfsFrom(start.p,0.3).dist(s.p)<Infinity)?0.3:BODY;
+  const B=stops.map(s=>bfsFrom(s.p,rad)),D=stops.map((_,i)=>stops.map(t=>B[i]?B[i].dist(t.p):Infinity));
+  let rest=stops.map((_,i)=>i).slice(1).filter(i=>D[0][i]<Infinity),best=null,bl=Infinity;
+  const perm=(arr,acc,len)=>{if(len>=bl)return;if(!arr.length){best=acc.slice();bl=len;return;}const last=acc[acc.length-1];
+    for(let k=0;k<arr.length;k++){const i=arr[k];if(D[last][i]===Infinity)continue;acc.push(i);perm(arr.slice(0,k).concat(arr.slice(k+1)),acc,len+D[last][i]);acc.pop();}};
+  // after the front door, the first room is the one you walk into (living), then the shortest order through the rest
+  const li=entrance?stops.findIndex(t=>t.r.id==='living'):-1;
+  if(li>0&&D[0][li]<Infinity){rest=rest.filter(i=>i!==li);bl=Infinity;if(rest.length<=8)perm(rest,[0,li],D[0][li]);}
+  else if(rest.length<=8)perm(rest,[0],0);
+  if(!best){best=[0];let cur=0,left=rest.slice();while(left.length){left.sort((x,y)=>D[cur][x]-D[cur][y]);cur=left.shift();best.push(cur);}}
+  const order=best.map(i=>stops[i]);
+  // each leg is straightened on its own so the route always passes through every room's stop point
+  const simpLeg=pts=>{const out=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!lineClear(pts[i],pts[j],BODY))j--;out.push(pts[j]);i=j;}return out;};
+  let simp=[order[0].p];const anchor=[0];
+  for(let k=1;k<best.length;k++){const seg=B[best[k-1]].path(stops[best[k]].p);const leg=seg&&seg.length>1?simpLeg(seg):[simp[simp.length-1],stops[best[k]].p];simp=simp.concat(leg.slice(1));anchor.push(simp.length-1);}
+  // add points every 0.5 m, remembering where each stop lands
+  const dense=[],di=[];for(let k=0;k<simp.length-1;k++){const a=simp[k],b=simp[k+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5));di[k]=dense.length;for(let m=0;m<n;m++)dense.push([a[0]+(b[0]-a[0])*m/n,a[1]+(b[1]-a[1])*m/n]);}
+  di[simp.length-1]=dense.length;dense.push(simp[simp.length-1]);if(dense.length<2)dense.push([dense[0][0]+0.01,dense[0][1]]);
+  const curve=new THREE.CatmullRomCurve3(dense.map(p=>new THREE.Vector3(p[0],TOUR_EYE,p[1])),false,'centripetal',0.5);
+  const cum=[0];for(let k=1;k<dense.length;k++)cum.push(cum[k-1]+Math.hypot(dense[k][0]-dense[k-1][0],dense[k][1]-dense[k-1][1]));
+  const tot=cum[cum.length-1]||1,stopU=anchor.map(a=>cum[di[a]]/tot);
+  stopU[0]=0;stopU[stopU.length-1]=1;
+  return{curve,stopU,rooms:order.map(o=>o.r),len:curve.getLength(),ent:!!entrance};}
+const TOUR_TRV=0.6; // share of each room's scroll spent walking there; the rest is a slow look around
+function walkPose(u){const T=tour.path,c=T.curve,pos=c.getPointAt(Math.max(0,Math.min(1,u)));const ahead=Math.min(1,u+0.9/Math.max(1,T.len));
+  let look=c.getPointAt(ahead);if(ahead-u<1e-4){const tg=c.getTangentAt(1);look=pos.clone().add(tg);}look.y=TOUR_EYE-0.12;return{pos,look};}
+function headingAt(u,back){const T=tour.path,d=1.2/Math.max(1,T.len); // direction of travel, averaged over ~2.4 m so corners turn smoothly
+  let a=Math.max(0,Math.min(1,(back?u-d:u-d*0.5))),b=Math.min(1,a+(back?d:d*1.5));if(b-a<1e-6)a=Math.max(0,b-d);
+  const p=T.curve.getPointAt(a),q=T.curve.getPointAt(b);return Math.atan2(q.z-p.z,q.x-p.x);}
+function freeRay(x,z,ang){let d=0;while(d<8){d+=0.1;if(blocked(x+Math.cos(ang)*d,z+Math.sin(ang)*d,0.05))break;}return d;}
+function tourStops(){const T=tour.path;if(T.st)return T.st; // per room: where to stand for a photo-style view and where to look
+  T.st=T.stopU.map((u,j)=>{const p=T.curve.getPointAt(u),r=T.rooms[j],m=r.m,a0=j===0?headingAt(0):headingAt(u,true);
+    if(r.entrance)return{u,a0,a1:a0,cx:p.x,cz:p.z,px:p.x,pz:p.z,lookY:TOUR_EYE-0.12};
+    let cx=p.x,cz=p.z,tx=0,tz=0,lookY=1.2;
+    if(!r.out){const e=T.curve.getPointAt(Math.max(0,u-1.5/Math.max(1,T.len))),cs=[[m[0],m[2]],[m[0],m[3]],[m[1],m[2]],[m[1],m[3]]];
+      cs.sort((A,B)=>Math.hypot(A[0]-e.x,A[1]-e.z)-Math.hypot(B[0]-e.x,B[1]-e.z));
+      // stand in a free corner (entry side first) and look at the opposite one
+      for(const c of cs){const sx=Math.sign((m[0]+m[1])/2-c[0]),sz=Math.sign((m[2]+m[3])/2-c[1]);let ok=false;
+        for(const d of [0.55,0.75,1.0]){const x=c[0]+sx*d,z=c[1]+sz*d;if(!blocked(x,z,BODY)&&lineClear([p.x,p.z],[x,z],0.15)){cx=x;cz=z;ok=true;break;}}
+        if(ok){const o=cs.find(q=>q[0]!==c[0]&&q[1]!==c[1]);tx=o[0]-sx*0.6;tz=o[1]-sz*0.6;break;}}
+      if(cx===p.x&&cz===p.z){tx=(m[0]+m[1])/2;tz=(m[2]+m[3])/2;if(Math.hypot(tx-p.x,tz-p.z)<0.5){tx=p.x+Math.cos(a0);tz=p.z+Math.sin(a0);}}
+      lookY=0.95;}
+    return{u,a0,a1:Math.atan2(tz-cz,tx-cx),cx,cz,px:p.x,pz:p.z,lookY};});return T.st;}
+const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t;};
+function tourWalkCam(s){ // s 0..1 across the walk -> {pos,look,fov}
+  const T=tour.path,st=tourStops(),ent=T.ent?1:0,M=st.length-ent,x=Math.max(0,Math.min(1,s))*M,jj=Math.min(M-1,Math.floor(x)),j=jj+ent,f=Math.min(1,x-jj),ez=easeFn('sine.inOut'),E=TOUR_EYE-0.12;
+  let pos,yaw,ly;
+  if(j===0||f>=TOUR_TRV){const S=st[j],g=j===0?ez(f):ez((f-TOUR_TRV)/(1-TOUR_TRV));pos=new THREE.Vector3(S.px+(S.cx-S.px)*g,TOUR_EYE,S.pz+(S.cz-S.pz)*g);
+    yaw=angLerp(S.a0,S.a1,g);ly=E+(S.lookY-E)*g;}
+  else{const S=st[j-1],l=ez(f/TOUR_TRV),w=ez(Math.min(1,l/0.85)),u=S.u+(st[j].u-S.u)*l,c=T.curve.getPointAt(u);
+    const wp=ez(Math.min(1,l/0.2)); // step back to the route quickly, then follow it
+    pos=new THREE.Vector3(S.px+(S.cx-S.px)*(1-wp)+(c.x-S.px)*(wp>=1?1:wp),TOUR_EYE,S.pz+(S.cz-S.pz)*(1-wp)+(c.z-S.pz)*(wp>=1?1:wp));{const wr=a=>Math.atan2(Math.sin(a),Math.cos(a));if(S.H0===undefined){S.H0=headingAt(Math.min(1,S.u+0.3/Math.max(1,T.len)));S.d0=wr(S.H0-S.a1);}yaw=S.a1+w*(S.d0+wr(headingAt(u)-S.H0));} // fixed turn direction, so no flip when the turn is near 180°
+    ly=S.lookY+(E-S.lookY)*w;
+    if(l>0.6)yaw=angLerp(yaw,st[j].a0,ez((l-0.6)/0.4));}
+  return{pos,look:new THREE.Vector3(pos.x+Math.cos(yaw),ly,pos.z+Math.sin(yaw))};}
+/* --- captions built from the home's data --- */
 function tourCaptions(){const doors=OPENINGS.filter(o=>o.type==='door'&&!o.cab).length,slides=OPENINGS.filter(o=>/^slide[23]?$/.test(o.type)&&!o.panel).length,
     wins=OPENINGS.filter(o=>['pivot','slide','louvre'].includes(o.type)).length,rooms=ROOMS.filter(r=>r.label!==false&&!r.out).length,outs=ROOMS.filter(r=>r.out&&r.label!==false).length;
-  return[{at:0,kick:'Tour',title:P.name,text:(P.subtitle||'')+' · scroll to build it'},
-    {at:0.12,kick:'The plan',title:rooms+' rooms'+(outs?' and '+outs+' outdoor':''),text:ROOMS.filter(r=>r.label!==false).map(r=>r.name).join(' · ')},
-    {at:0.24,kick:'Walls rise',title:'Walls, doors and windows',text:doors+' doors'+(slides?' · '+slides+' sliding':'')+' · '+wins+' windows, built from the plan'},
-    {at:0.50,kick:'Furnished',title:items.length+' pieces',text:'Each piece drops into the room it belongs in'},
-    {at:0.90,kick:'Ready',title:P.name,text:'Scroll back to rewind · switch to 3D to move furniture'}];}
-function easeFn(name){if(window.gsap&&gsap.parseEase)return gsap.parseEase(name);const s=t=>t*t*(3-2*t);return name==='none'?t=>t:s;}
+  const caps=[{at:0,kick:'Tour',title:P.name,text:(P.subtitle||'')+' · scroll to build it'},
+    {at:0.08,kick:'The plan',title:rooms+' rooms'+(outs?' and '+outs+' outdoor':''),text:ROOMS.filter(r=>r.label!==false).map(r=>r.name).join(' · ')},
+    {at:0.13,kick:'Walls rise',title:'Walls, doors and windows',text:doors+' doors'+(slides?' · '+slides+' sliding':'')+' · '+wins+' windows, built from the plan'},
+    {at:0.21,kick:'Furnished',title:items.length+' pieces',text:'Cutaway walls keep every piece in view as it lands'}];
+  if(tour.path){const T=tour.path,ent=T.ent?1:0,N=T.rooms.length,R=N-ent; // the front door is only the starting point, not a numbered room
+    caps.push({at:0.45,kick:'Walk-through',title:ent?'Through the front door':'Step inside',text:'A walk through '+R+' rooms, through the open doorways'});
+    T.rooms.forEach((r,k)=>{const s=ent?(k?(k-1+TOUR_TRV*0.7)/R:0):(k?(k+TOUR_TRV*0.7)/N:0);
+      caps.push({at:WALK0+(WALK1-WALK0)*Math.max(0,s)+(k===0?0.004:0),kick:r.entrance?'Arrival':'Room '+(k+1-ent)+' of '+R,title:r.name,text:r.size||''});});}
+  caps.push({at:0.955,kick:'Ready',title:P.name,text:'Scroll back to rewind · switch to 3D to move furniture'});return caps.sort((x,y)=>x.at-y.at);}
+/* --- timeline --- */
 function buildTourTimeline(){
-  tour.proxy={camT:0,wallH:0,dropP:0,orbitT:0};
+  tour.proxy={camT:0,wallH:0,dropP:0,clipUp:0,enterT:0,exitT:0};
   if(window.gsap){const tl=gsap.timeline({paused:true});TOUR_SEG.forEach(g=>tl.to(tour.proxy,{[g.k]:1,duration:g.e-g.s,ease:g.ease},g.s));tl.set({},{},1);tour.tl=tl;}
   else{tour.tl=null;tour.ease=Object.fromEntries(TOUR_SEG.map(g=>[g.k,easeFn(g.ease)]));}
-  // furniture lands in order: the room nearest the entrance first, then outwards
   tour.order=items.slice().sort((a,b)=>(a.def.mount==='ceil')-(b.def.mount==='ceil')||(a.z-b.z)*0.6+(a.x-b.x)*0.4);
+  tour.caps=null;
 }
 function tourProxyAt(p){if(tour.tl){tour.tl.progress(p);return tour.proxy;}
   const o={};TOUR_SEG.forEach(g=>{const t=Math.max(0,Math.min(1,(p-g.s)/(g.e-g.s)));o[g.k]=tour.ease[g.k](t);});return o;}
+function clipMaterials(){ // walls and built-ins get their own copies of their materials that follow the tour's cut height
+  const cache=new Map();[wallGroup,staticGroup].forEach(g=>g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!cache.has(m)){const c=m.clone();c.clippingPlanes=[tour.plane];c.clipShadows=true;c.side=THREE.DoubleSide;cache.set(m,c);if(m===wallMat)tour.wallC=c;}o.material=cache.get(m);}));}
+const _v=new THREE.Vector3(),_l=new THREE.Vector3();
 function applyTour(p){
-  const q=tourProxyAt(p),h=Math.max(0.001,q.wallH);
-  wallGroup.scale.y=h;staticGroup.scale.y=h;
-  const top=new THREE.Vector3(0,fitDist()*1.02,0.01),hero=iso(),ang=q.orbitT*0.55,c=Math.cos(ang),s=Math.sin(ang);
-  const hx=hero.x*c-hero.z*s,hz=hero.x*s+hero.z*c,t=q.camT;
-  camera.position.set(top.x+(hx-top.x)*t,top.y+(hero.y-top.y)*t,top.z+(hz-top.z)*t);camera.lookAt(0,0,0);
+  const q=tourProxyAt(p);wallGroup.scale.y=1;staticGroup.scale.y=1; // walls are revealed by the cut plane rising, so doors and windows keep their proportions
+  if(tour.wallC){const k=Math.max(0,Math.min(1,1-q.wallH*1.6));tour.wallC.color.set(new THREE.Color(fin.wall).convertSRGBToLinear()).lerp(new THREE.Color('#262b33').convertSRGBToLinear(),k);}
+  const cut=Math.max(0.04,CUT*q.wallH)+(CEIL-CUT)*q.clipUp; // walls only ever go up: out of the floor to cutaway height, then to the ceilingtour.plane.constant=cut>=CEIL-0.01?100:cut+0.002;
+  camera.fov=45;const top=new THREE.Vector3(0,fitDist()*1.02,0.01),hero=iso(),t=q.camT;
+  const base=new THREE.Vector3(top.x+(hero.x-top.x)*t,top.y+(hero.y-top.y)*t,top.z+(hero.z-top.z)*t);
+  if(!tour.path||p<0.43){camera.position.copy(base);camera.lookAt(0,0,0);}
+  else if(p<WALK0){const w=tourWalkCam(0),e=q.enterT;camera.position.copy(hero).lerp(w.pos,e);_l.set(0,0,0).lerp(w.look,e);camera.lookAt(_l);}
+  else if(p<WALK1){const w=tourWalkCam((p-WALK0)/(WALK1-WALK0));camera.position.copy(w.pos);camera.lookAt(w.look);}
+  else{const w=tourWalkCam(1),e=q.exitT;camera.position.copy(w.pos).lerp(hero,e);_l.copy(w.look).lerp(_v.set(0,0,0),e);camera.lookAt(_l);}
+  const wide=!tour.path||p<0.43?0:p<WALK0?q.enterT:p<WALK1?1:1-q.exitT;camera.fov=45+27*wide;camera.updateProjectionMatrix(); // wider lens indoors
   const n=tour.order.length||1;
   tour.order.forEach((it,k)=>{const st=k/n*0.75,l=Math.max(0,Math.min(1,(q.dropP-st)/0.25)),e=1-Math.pow(1-l,3);
     it.obj.visible=l>0;it.obj.position.y=it.e+(1-e)*(it.def.mount==='ceil'?-1.2:2.4);});
-  $('#tourFill').style.width=(p*100).toFixed(1)+'%';$('#tourCue').style.opacity=p<0.03?1:0;
-  const caps=tourCaptions();let ci=0;caps.forEach((cp,i)=>{if(p>=cp.at)ci=i;});
+  $('#tourFill').style.width=(p*100).toFixed(1)+'%';$('#tourCue').style.opacity=p<0.02?1:0;
+  const caps=tour.caps||(tour.caps=tourCaptions());let ci=0;caps.forEach((cp,i)=>{if(p>=cp.at)ci=i;});
   if(ci!==tour.cap){tour.cap=ci;const el=$('#tourCap'),cp=caps[ci];el.classList.add('out');
     setTimeout(()=>{$('#tourKick').textContent=cp.kick;$('#tourTitle').textContent=cp.title;$('#tourText').textContent=cp.text;el.classList.remove('out');},180);}
 }
 function readScroll(){const sc=$('#tourScroll'),max=sc.scrollHeight-sc.clientHeight;return max>0?sc.scrollTop/max:0;}
 function enterTour(){
   if(tour.active)return;select(null);anim=null;
-  tour.saved={cap:wallCap};if(wallCap<3)setWalls(3);
+  tour.saved={cap:wallCap,ops:opTarget.slice()};
+  // open the doors you walk through (not cupboards or windows)
+  OPENINGS.forEach((o,i)=>{if(!o.cab&&!o.panel&&(o.type==='door'||/^slide[23]?$/.test(o.type)&&o.z[0]<300))opTarget[i]=o.type==='slide1'?opTarget[i]:1;});updateOpButtons();
+  setWalls(3);buildStatic();clipMaterials();
+  try{tour.path=buildTourPath();}catch(_){tour.path=null;}
   buildTourTimeline();tour.active=true;tour.cap=-1;tour.playing=false;$('#tourPlay').textContent='Play';
   controls.enabled=false;$('#tour').hidden=false;$('#hint').hidden=true;
   const sc=$('#tourScroll');sc.scrollTop=0;tour.p=tour.target=0;
@@ -1006,8 +1109,10 @@ function enterTour(){
 function exitTour(){
   if(!tour.active)return;tour.active=false;
   if(tour.lenis){try{tour.lenis.destroy();}catch(_){}tour.lenis=null;}$('#tourScroll').onscroll=null;
-  wallGroup.scale.y=1;staticGroup.scale.y=1;items.forEach(it=>{it.obj.visible=true;placeObj(it);});
-  if(tour.saved&&tour.saved.cap!==wallCap)setWalls(tour.saved.cap);
+  tour.plane.constant=100;camera.fov=45;camera.updateProjectionMatrix();items.forEach(it=>{it.obj.visible=true;placeObj(it);});
+  if(tour.saved){opTarget=tour.saved.ops;updateOpButtons();}
+  setWalls(tour.saved?tour.saved.cap:wallCap);buildStatic();wallGroup.scale.y=1;staticGroup.scale.y=1;
+  if(document.querySelector('.app').classList.contains('tour-full'))tourFull(false);
   $('#tour').hidden=true;$('#hint').hidden=false;controls.enabled=true;controls.target.set(0,0,0);
 }
 function tourStep(dt,now){
@@ -1020,9 +1125,18 @@ function tourScrollTo(p,dur){const sc=$('#tourScroll'),max=sc.scrollHeight-sc.cl
   if(tour.lenis)tour.lenis.scrollTo(p*max,{duration:dur,easing:t=>t,immediate:!dur});else sc.scrollTo({top:p*max,behavior:dur?'smooth':'auto'});}
 $('#vtour').onclick=()=>{setView('tour');enterTour();};
 $('#tourPlay').onclick=()=>{if(tour.playing){tour.playing=false;tourScrollTo(tour.target,0);$('#tourPlay').textContent='Play';return;}
-  if(tour.target>=0.999)tourScrollTo(0,0);tour.playing=true;$('#tourPlay').textContent='Pause';setTimeout(()=>tourScrollTo(1,14*(1-tour.target)),30);};
-$('#tourRestart').onclick=()=>{tour.playing=false;$('#tourPlay').textContent='Play';tourScrollTo(0,1.2);};
-addEventListener('keydown',e=>{if(tour.active&&e.key==='Escape')view3d();});
+  if(tour.target>=0.999)tourScrollTo(0,0);tour.playing=true;$('#tourPlay').textContent='Pause';setTimeout(()=>tourScrollTo(1,45*(1-tour.target)),30);};
+$('#tourRestart').onclick=()=>{tour.playing=false;$('#tourPlay').textContent='Play';tourScrollTo(0,1.5);};
+const SITE_URL='https://shaktidata.github.io/flat9-planner/';
+function tourFull(on){const app=document.querySelector('.app');app.classList.toggle('tour-full',on);$('#tourFull').textContent=on?'Exit full screen':'Full screen';
+  try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+    else if(!on&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(_){}
+  setTimeout(resize,60);}
+$('#tourFull').onclick=()=>tourFull(!document.querySelector('.app').classList.contains('tour-full'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.querySelector('.app').classList.contains('tour-full'))tourFull(false);});
+$('#tourLink').onclick=()=>{const base=/github\.io$/.test(location.hostname)?location.href.split('#')[0]:SITE_URL,u=base+'#home='+encodeURIComponent(P.id)+'&view=tour';
+  const done=()=>toast('Tour link copied');try{navigator.clipboard.writeText(u).then(done,()=>toast(u));}catch(_){toast(u);}};
+addEventListener('keydown',e=>{if(tour.active&&e.key==='Escape'){if(document.querySelector('.app').classList.contains('tour-full'))tourFull(false);else view3d();}});
 function setWalls(h){wallCap=h;buildWalls();$('#wcut').setAttribute('aria-pressed',h<3);$('#wfull').setAttribute('aria-pressed',h>=3);}
 $('#wcut').onclick=()=>setWalls(1.2);$('#wfull').onclick=()=>setWalls(3);
 $('#op-open').onclick=()=>setAllOps(1);$('#op-close').onclick=()=>setAllOps(0);
@@ -1035,7 +1149,10 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)retur
 let fitted=false;
 new ResizeObserver(()=>{resize();if(!fitted&&stage.clientWidth){fitted=true;fitCamera();}}).observe(stage);resize();
 let lastHome=null;try{lastHome=localStorage.getItem(KEYP+'last');}catch(_){}
+const linkOpts=new URLSearchParams(location.hash.replace(/^#/,'')),linkTour=linkOpts.get('view')==='tour'||/(^|[#&])tour($|&)/.test(location.hash);
+if(linkOpts.get('home')&&HOMES.some(h=>h.id===linkOpts.get('home')))lastHome=linkOpts.get('home');
 switchHome(lastHome);
+if(linkTour)setTimeout(()=>$('#vtour').click(),600); // a shared link opens straight into the Tour
 let lastT=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-(lastT||now))/1000);lastT=now;if(anim)anim(now);
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;for(let i=0;i<opParts.length;i++){if(opCur[i]!==opTarget[i]){const d=opTarget[i]-opCur[i],st=rm?1:dt*1.8;opCur[i]=Math.abs(d)<=st?opTarget[i]:opCur[i]+Math.sign(d)*st;const c=Math.abs(opCur[i]),e=Math.sign(opCur[i])*c*c*(3-2*c);opParts[i].apply(e);}}if(tour.active)tourStep(dt,now);else if(walk.active)walkStep(dt);else controls.update();renderer.render(scene,camera);}
@@ -1043,6 +1160,6 @@ requestAnimationFrame(loop);
 $('#loading').hidden=true;
 renderFin();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{buildLabels();buildStatic();});
-window.__planner={items:()=>items,status,select,addFromCatalogue,walkTest:{blocked,freeSpot,wx,wz,rooms:()=>ROOMS,ops:()=>OPENINGS,setOp:(i,v)=>{opTarget[i]=v;}}};
+window.__planner={items:()=>items,status,select,addFromCatalogue,walkTest:{tourWalkCam,tour:()=>tour,gridPath,lineClear,blocked,freeSpot,wx,wz,rooms:()=>ROOMS,ops:()=>OPENINGS,setOp:(i,v)=>{opTarget[i]=v;}}};
 })();
 </script>

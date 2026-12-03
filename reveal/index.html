@@ -1086,9 +1086,11 @@ function orbitPose(fovDeg,fh,yawDeg,pitchDeg){const f=fovDeg*Math.PI/180,dist=fh
   return{pos:new V3(TGT.x+Math.sin(y)*Math.cos(pt)*dist,Math.sin(pt)*dist,TGT.z+Math.cos(y)*Math.cos(pt)*dist),look:TGT.clone(),fov:fovDeg,dist};}
 function buildPose(q,now){const drift=REDUCED?0:Math.sin(now/5200)*0.35*(1-q.dolly*0.6)*(1-q.orbit);
   const fov=q.dolly>0?L(4,32,q.dolly):L(1.5,4,q.tilt),pitch=q.dolly>0?L(78,38,q.dolly):L(89.9,78,q.tilt),yaw=L(0,-35,q.dolly)+L(0,-20,q.orbit)+drift;
-  return orbitPose(fov,frameH*L(1,0.86,q.orbit),yaw,pitch);}
-const HERO=()=>orbitPose(32,frameH*0.86,-55,38);
-function walkFov(){const a=camera.aspect||1;return Math.max(46,Math.min(74,2*Math.atan(Math.tan(78*Math.PI/360)/a)*180/Math.PI));}
+  return orbitPose(fov,L(frameH,fh3D(),Math.max(q.dolly*0.6,q.orbit)),yaw,pitch);}
+// the dollhouse needs more room across than the plan does on a narrow (portrait) screen
+const fh3D=()=>Math.max(frameH*0.86,Math.hypot(bx1-bx0,bz1-bz0)*1.12/(camera.aspect||1));
+const HERO=()=>orbitPose(32,fh3D(),-55,38);
+function walkFov(){const a=camera.aspect||1;return Math.max(46,Math.min(a<0.85?68:74,2*Math.atan(Math.tan(78*Math.PI/360)/a)*180/Math.PI));}
 
 /* ---------- the walk-through: legs between composed room views, at a steady walking pace, with room to linger ---------- */
 let route=null;try{route=buildRoute();}catch(e){console.warn('route',e);route=null;}
@@ -1152,7 +1154,7 @@ function apply(p,now){
   // furniture: footprints in ink, then volumes rising from the door outward, each lifting briefly and settling back into place
   const n=furn.length||1;
   furn.forEach((f,i)=>{const k=f.order;
-    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02;f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
+    if(f.ceil){f.obj.scale.y=1;const on=q.cut3>0.98&&q.cutBack<0.02&&Math.hypot(camera.position.x-f.x,camera.position.z-f.z)>1.35;f.meshes.forEach(m=>m.visible=on);f.g.position.y=f.e;return;} // not when the camera stands right under one // ceiling fittings: ink on the plan, the real thing once the walls reach the ceiling
     const s=clamp01((q.extrude-(k/n)*0.45)/0.55);f.obj.scale.y=Math.max(0.002,s);f.meshes.forEach(m=>m.visible=s>0.001);
     const u=clamp01((q.lift-(k/n)*0.4)/0.6),bump=u<=0||u>=1?0:Math.pow(Math.sin(Math.PI*u),1.6);f.g.position.y=f.e+0.34*bump;});
   // light: none for the drawing, soft overhead for the white model, then sun, then warm late afternoon, opened up inside

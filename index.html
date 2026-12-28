@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="build-date" content="2026-12-03">
+<meta name="build-date" content="2026-12-28">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Flat 9 Planner</title>
+<title>Home Planner</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
@@ -236,9 +236,9 @@ a{color:var(--accent)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>/* flat9.js */
-/* Flat 9, Pune: 3 bedrooms.
+/* Home 1: 3 bedrooms.
    Plan coordinates are in millimetres: +x runs to the right of the plan (south), +y runs up the plan (east).
-   Source: "PuneHouse" sale plan plus the owner's corrected layout (walls, doors, window positions and types).
+   Source: the sale plan plus the owner's corrected layout (walls, doors, window positions and types).
 
    To add another home, copy this file to src/properties/<id>.js, change the numbers, and run build.py.
    Each home lists:
@@ -345,14 +345,14 @@ const sample=[
 ];
 
 (window.PLANNER_PROPERTIES=window.PLANNER_PROPERTIES||[]).push({
-  id:'flat9', name:'Flat 9', sampleVersion:2, subtitle:'Pune · 3 bedrooms · marble floors · 9″ brick walls', ceiling:H,
+  id:'flat9', name:'Home 1', sampleVersion:2, subtitle:'3 bedrooms · marble floors · 9″ brick walls', ceiling:H,
   compass:{up:'East',down:'West',left:'North',right:'South'},
   walls, openings, rooms, fixtures, sample
 });
 })();
 </script>
 <script>/* unit10.js */
-/* Unit 10: one-bedroom apartment.
+/* Home 2: one-bedroom apartment.
    Plan coordinates in millimetres: +x to the right of the plan, +y up the plan (towards the bedroom).
    Source: the owner's unit plan (Rev C). Sizes come from the plan's dimensions
    (balcony 3810 wide x 2575 deep, side bay 1570 + 209 wall) and room areas; others are scaled from the drawing. */
@@ -467,7 +467,7 @@ const sample=[
 ];
 
 (window.PLANNER_PROPERTIES=window.PLANNER_PROPERTIES||[]).push({
-  id:'unit10', name:'Unit 10', sampleVersion:9, subtitle:'1 bedroom apartment · 66.15 m² · 2.7 m ceilings', ceiling:H,
+  id:'unit10', name:'Home 2', sampleVersion:9, subtitle:'1 bedroom apartment · 66.15 m² · 2.7 m ceilings', ceiling:H,
   finishes:{wall:'#f7f7f5',
     floor:{living:'solid-wood',kitchen:'solid-wood',store:'solid-wood',bed1:'carpet',bath:'grey-tile',balcony:'grey-granite'},
     tile:{bath:'1x1',balcony:'2x2'}},

@@ -49,7 +49,7 @@ body = (page.replace("<!--PROPERTIES-->", scripts, 1)
 head = (
     "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
-    "<title>FLAT 09 — Architectural Reveal</title>\n"
+    "<title>Architectural Reveal</title>\n"
 )
 split = body.index('<canvas id="rv-view"')
 html = head + body[:split] + "</head>\n<body>\n" + body[split:] + "\n</body>\n</html>\n"

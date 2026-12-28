@@ -1,6 +1,6 @@
-/* Flat 9, Pune: 3 bedrooms.
+/* Home 1: 3 bedrooms.
    Plan coordinates are in millimetres: +x runs to the right of the plan (south), +y runs up the plan (east).
-   Source: "PuneHouse" sale plan plus the owner's corrected layout (walls, doors, window positions and types).
+   Source: the sale plan plus the owner's corrected layout (walls, doors, window positions and types).
 
    To add another home, copy this file to src/properties/<id>.js, change the numbers, and run build.py.
    Each home lists:
@@ -107,7 +107,7 @@ const sample=[
 ];
 
 (window.PLANNER_PROPERTIES=window.PLANNER_PROPERTIES||[]).push({
-  id:'flat9', name:'Flat 9', sampleVersion:2, subtitle:'Pune · 3 bedrooms · marble floors · 9″ brick walls', ceiling:H,
+  id:'flat9', name:'Home 1', sampleVersion:2, subtitle:'3 bedrooms · marble floors · 9″ brick walls', ceiling:H,
   compass:{up:'East',down:'West',left:'North',right:'South'},
   walls, openings, rooms, fixtures, sample
 });

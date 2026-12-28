@@ -20,7 +20,7 @@ from pathlib import Path
 root = Path(__file__).parent
 app = (root / "src" / "app.html").read_text(encoding="utf-8")
 homes = sorted((root / "src" / "properties").glob("*.js"))
-# Flat 9 first, then any other homes alphabetically
+# Home 1 (flat9.js) first, then any other homes alphabetically
 homes.sort(key=lambda p: (p.stem != "flat9", p.stem))
 scripts = "\n".join(f"<script>/* {p.name} */\n{p.read_text(encoding='utf-8')}</script>" for p in homes)
 if "<!--PROPERTIES-->" not in app:

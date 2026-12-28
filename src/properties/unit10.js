@@ -1,4 +1,4 @@
-/* Unit 10: one-bedroom apartment.
+/* Home 2: one-bedroom apartment.
    Plan coordinates in millimetres: +x to the right of the plan, +y up the plan (towards the bedroom).
    Source: the owner's unit plan (Rev C). Sizes come from the plan's dimensions
    (balcony 3810 wide x 2575 deep, side bay 1570 + 209 wall) and room areas; others are scaled from the drawing. */
@@ -113,7 +113,7 @@ const sample=[
 ];
 
 (window.PLANNER_PROPERTIES=window.PLANNER_PROPERTIES||[]).push({
-  id:'unit10', name:'Unit 10', sampleVersion:9, subtitle:'1 bedroom apartment · 66.15 m² · 2.7 m ceilings', ceiling:H,
+  id:'unit10', name:'Home 2', sampleVersion:9, subtitle:'1 bedroom apartment · 66.15 m² · 2.7 m ceilings', ceiling:H,
   finishes:{wall:'#f7f7f5',
     floor:{living:'solid-wood',kitchen:'solid-wood',store:'solid-wood',bed1:'carpet',bath:'grey-tile',balcony:'grey-granite'},
     tile:{bath:'1x1',balcony:'2x2'}},

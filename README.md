@@ -1,6 +1,6 @@
-# Flat 9 Planner
+# Home Planner
 
-A 3D planner for Flat 9 (Pune). Open it in any browser to furnish the flat:
+A 3D home planner. Open it in any browser to furnish a home:
 - add IKEA PS 2026 and generic items such as TVs, fridges, ACs and beds
 - drag, turn and raise items
 - change the floor tiles and wall paint

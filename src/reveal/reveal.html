@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* FLAT 09 — Architectural Reveal (prototype, round 2: chapters 01–06) */
+/* HOME 1 — Architectural Reveal (prototype, round 2: chapters 01–06) */
 :root{color-scheme:light;--paper:#f4efe6;--ink:#2a2723;--pen:#c8742b;--muted:#7b7368;--rule:rgba(42,39,35,.28);--glass:rgba(244,239,230,.86);--glass2:#5f584f;--btn:rgba(244,239,230,.7)}
 :root[data-theme="dark"]{color-scheme:dark;--paper:#171614;--ink:#ebe5d9;--pen:#e0954a;--muted:#a59d90;--rule:rgba(235,229,217,.28);--glass:rgba(28,27,24,.84);--glass2:#c9c1b4;--btn:rgba(28,27,24,.7)}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
@@ -56,7 +56,7 @@ body{font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;-webkit
 @media (max-height:480px){.rv-chap p{display:none}.rv-mini{display:none}.rv-end{top:12px;bottom:12px;transform:none;overflow:auto}.rv-end.on{transform:none}.rv-end ul{display:none}}
 @media (prefers-reduced-motion: reduce){.rv-cue::after{animation:none}.rv-chap,.rv-end,.rv-leave{transition:none}}
 </style>
-<canvas id="rv-view" aria-label="FLAT 09 drawn as an architectural plan that becomes a furnished 3D apartment as you scroll"></canvas>
+<canvas id="rv-view" aria-label="The home drawn as an architectural plan that becomes a furnished 3D apartment as you scroll"></canvas>
 <div class="rv-track" id="rv-track"></div>
 <div class="rv-ui" id="loading">
   <div class="rv-msg" id="rv-msg">Preparing the drawing…</div>
@@ -67,10 +67,10 @@ body{font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;-webkit
     <svg width="22" height="40" viewBox="0 0 22 40" aria-label="North"><path d="M11 2 L18 26 L11 21 L4 26 Z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M11 2 L11 21 L4 26 Z" fill="currentColor"/><text x="11" y="38" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="currentColor">N</text></svg>
     <div class="rv-scale"><i id="rv-scalebar" style="width:80px"></i>0 &nbsp;·&nbsp; 5 m</div>
   </div>
-  <div class="rv-title" id="rv-title"><b id="rv-name">FLAT 09</b></div>
+  <div class="rv-title" id="rv-title"><b id="rv-name"></b></div>
   <section class="rv-end" id="rv-end" aria-label="Open the interactive planner">
     <div class="rv-kick">06 — From presentation to exploration</div>
-    <h2 id="rv-end-h">Explore Flat 09</h2>
+    <h2 id="rv-end-h">Explore the home</h2>
     <p>The presentation ends here. The interactive planner opens the same model: explore the layout, experiment with furniture placement and customise the interior.</p>
     <ul><li>Move and rotate every piece</li><li>Try floor and wall finishes</li><li>Walk through it at eye level</li></ul>
     <div class="row"><button class="go" id="rv-open" type="button">Open Interactive Planner &rarr;</button><button id="rv-replay" type="button">Replay the presentation</button></div>
@@ -122,7 +122,7 @@ let grassTex=null; // declared in the planner's ITEMS section, which the Reveal 
 /*@@BUILDERS@@*/
 
 /* ================= REVEAL: build the home with the planner's own code ================= */
-// which home: #home=<id>, then ?home=<id>, then the planner's last-used home, then Flat 9 (unknown ids are skipped)
+// which home: #home=<id>, then ?home=<id>, then the planner's last-used home, then Home 1 (unknown ids are skipped)
 const homeHash=()=>new URLSearchParams(location.hash.replace(/^#/,'')).get('home');
 const homeOf=id=>id&&HOMES.find(h=>h.id===id);
 let lastHome=null;try{lastHome=localStorage.getItem(KEYP+'last');}catch(_){}
@@ -151,9 +151,9 @@ staticGroup.children.slice().forEach(o=>{if(o.isMesh&&(o.position.y<0||(o.materi
 wallGroup.traverse(o=>{if(o.isMesh&&o.material===arcMat){o.visible=false;arcs.push(o);}});
 const furn=layout.items.filter(o=>o&&BYID[o.id]&&isFinite(o.x)&&isFinite(o.z)).map(o=>{const def=BYID[o.id],g=new THREE.Group();const obj=buildObj(def,o.vi||0);g.add(obj);
   g.position.set(o.x,o.e!=null?o.e:defElev(def),o.z);g.rotation.y=(o.r||0)*Math.PI/180;scene.add(g);return{def,g,obj,e:g.position.y,x:o.x,z:o.z,ceil:def.mount==='ceil'};});
-document.title=(P.name||'Home').replace(/Flat\s*0*9\b/,'Flat 09')+' — Architectural Reveal';
-$('#rv-name').textContent=(P.name||'').toUpperCase().replace(/FLAT\s*0*9\b/,'FLAT 09');
-$('#rv-end-h').textContent='Explore '+(P.name||'the apartment').replace(/Flat\s*0*9\b/,'Flat 09');
+document.title=(P.name||'Home')+' — Architectural Reveal';
+$('#rv-name').textContent=(P.name||'').toUpperCase();
+$('#rv-end-h').textContent='Explore '+(P.name||'the apartment');
 
 /* ================= REVEAL: shared values every shader reads ================= */
 const V3=THREE.Vector3;
@@ -507,7 +507,7 @@ const SEG=[
  ['cutBack',0.952,0.985,'power2.inOut'],['outside',0.950,0.990,'power2.inOut']];
 const CH5=[0.52,0.95],CH6=0.95;
 const CHAPTERS=[
- {at:0,kick:'01 — The Sketch',h:'An architect draws '+(P.name||'the home').replace(/Flat\s*0*9\b/,'Flat 09'),p:'Walls, openings, furniture and notes, line by line, on a warm drawing sheet.'},
+ {at:0,kick:'01 — The Sketch',h:'An architect draws '+(P.name||'the home'),p:'Walls, openings, furniture and notes, line by line, on a warm drawing sheet.'},
  {at:0.14,kick:'02 — The Build',h:'The plan was a model all along',p:'Walls rise from the drawing, doors and windows take shape, furniture gains its height.'},
  {at:0.282,kick:'03 — The Model',h:'The lens opens',p:'The drawing becomes a complete cutaway model, every room and piece in its place.'},
  {at:0.40,kick:'04 — Materials & Light',h:'Finishes and late sun',p:'Floors, walls and furniture take their real materials under warm afternoon light.'},
